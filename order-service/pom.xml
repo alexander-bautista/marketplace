@@ -33,8 +33,9 @@
 
 		<dependency>
 			<groupId>com.tngtech.archunit</groupId>
-			<artifactId>archunit-junit</artifactId>
-			<version>0.8.3</version>
+			<artifactId>archunit-junit5</artifactId>
+			<version>1.5.1</version>
+			<scope>test</scope>
 		</dependency>
 
 		<dependency>

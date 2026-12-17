@@ -1,0 +1,20 @@
+schema: spec-driven
+
+context: |
+  Monorepo; order-service is Java 21 + Spring Boot 4, Postgres (Flyway), Redis.
+  Clean Architecture: domain -> application -> adapters (in/web, out/persistence).
+  domain and application must not depend on Spring, JPA or adapters (enforced by ArchUnit).
+  Domain objects are immutable records where possible; JPA entities live only in adapters.
+  Test-first: every requirement scenario maps to at least one test.
+  Integration tests use Testcontainers, never H2 or mocks of the database.
+  Write all artifacts (proposals, specs, design, tasks, ADRs), code, identifiers and comments in English.
+
+rules:
+  proposal:
+    - Always state what is out of scope
+    - Link to an ADR in docs/adr/ when an architecture decision is involved
+  specs:
+    - Every requirement has Given/When/Then scenarios, including error cases
+  tasks:
+    - Small tasks, each one ending with passing tests
+    - First task of every change is the failing test
