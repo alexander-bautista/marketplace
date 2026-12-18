@@ -1,0 +1,42 @@
+# PR-Agent configuration, read from the default branch (main).
+# Reviews are written in Spanish; code and identifiers stay in English.
+
+[config]
+response_language = "es-ES"
+
+[pr_reviewer]
+require_tests_review = true
+require_security_review = true
+require_estimate_effort_to_review = true
+num_max_findings = 8
+extra_instructions = """
+Este repositorio usa SDD (Spec-Driven Development) con OpenSpec, enfoque spec-anchored.
+La fuente de verdad del comportamiento está en:
+- openspec/changes/<change>/ (proposal.md, design.md, tasks.md y los deltas en specs/**/spec.md) para el change del PR.
+- openspec/specs/ para las specs vigentes.
+- docs/adr/ para las decisiones de arquitectura (ADR, Architecture Decision Record).
+- openspec/config.yaml para las reglas del proyecto.
+
+Revisa el diff contra esa fuente de verdad:
+1. Si el PR toca código de producción y no incluye ni referencia un change en openspec/changes/, señálalo.
+2. Cada requisito y escenario Given/When/Then del delta debe tener al menos un test que lo cubra. Indica los escenarios sin test.
+3. Señala comportamiento implementado que no está en la spec (alcance de más) y requisitos de la spec que no están implementados.
+4. Arquitectura limpia: domain y application no dependen de Spring, JPA ni adapters. Los casos de uso devuelven sealed results para resultados de negocio, no excepciones (ADR 0002).
+5. Los tests de integración usan Testcontainers, nunca H2 ni mocks de la base de datos.
+
+Clasifica cada hallazgo con una de estas etiquetas al inicio:
+- [CÓDIGO]: el código no cumple la spec o tiene un defecto. Se corrige el código; la spec no cambia.
+- [SPEC]: la spec es ambigua, incompleta o contradictoria. Se corrige primero el change de OpenSpec.
+- [ADR]: el hallazgo toca una decisión de arquitectura que no está registrada o que contradice un ADR.
+No inventes requisitos que no estén en la spec; si algo no está claro, clasifícalo como [SPEC].
+"""
+
+[pr_description]
+extra_instructions = """
+Escribe la descripción en español. Si el PR corresponde a un change de OpenSpec, nómbralo y enlaza su proposal.md.
+"""
+
+[pr_code_suggestions]
+extra_instructions = """
+Prioriza mejoras que no cambien la intención de la spec. Si una sugerencia cambia comportamiento observable, márcala como [SPEC].
+"""

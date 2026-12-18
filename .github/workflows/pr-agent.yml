@@ -1,0 +1,41 @@
+# AI (artificial intelligence) reviewer: PR-Agent with Gemini reviews every PR (pull request).
+# It is deliberately not Claude, because Claude writes the code.
+# Automatic: /describe and /review when the PR opens and on every new push.
+# Manual: comment /improve, /ask "<question>" or /review on the PR.
+name: PR Agent
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, synchronize]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: pr-agent-${{ github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr_agent:
+    # Skip bot events, and comments on plain issues that are not PRs.
+    if: ${{ github.event.sender.type != 'Bot' && (github.event_name == 'pull_request' || github.event.issue.pull_request) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Image of PR-Agent release v0.51.0, pinned by digest so it cannot change under us.
+      - name: PR-Agent
+        uses: docker://pragent/pr-agent@sha256:94c7134dc1d6addde4e3d62738d6076996e3cf0ef561fc5e15eb72d46667e2dd
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GOOGLE_AI_STUDIO.GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          # Change the model without touching this file: Settings > Variables > PR_AGENT_MODEL.
+          config.model: ${{ vars.PR_AGENT_MODEL || 'gemini/gemini-3.8-flash' }}
+          config.fallback_models: '[]'
+          github_action_config.auto_describe: 'true'
+          github_action_config.auto_review: 'true'
+          github_action_config.auto_improve: 'false'
+          github_action_config.pr_actions: '["opened", "reopened", "ready_for_review", "synchronize"]'
