@@ -1,0 +1,42 @@
+# PR-Agent configuration, read from the default branch (main).
+# Everything is in English: reviews, descriptions and suggestions, like the code and the specs.
+
+[config]
+response_language = "en-US"
+
+[pr_reviewer]
+require_tests_review = true
+require_security_review = true
+require_estimate_effort_to_review = true
+num_max_findings = 10
+extra_instructions = """
+This repository follows SDD (Spec-Driven Development) with OpenSpec, using a spec-anchored approach.
+The source of truth for behavior is:
+- openspec/changes/<change>/ (proposal.md, design.md, tasks.md and the deltas in specs/**/spec.md) for the change in this PR.
+- openspec/specs/ for the current specs.
+- docs/adr/ for architecture decisions (ADR, Architecture Decision Record).
+- openspec/config.yaml for the project rules.
+
+Review the diff against that source of truth:
+1. If the PR changes production code and neither includes nor references a change in openspec/changes/, flag it.
+2. Every requirement and Given/When/Then scenario in the delta must be covered by at least one test. List scenarios without a test.
+3. Flag implemented behavior that is not in the spec (scope creep) and spec requirements that are not implemented.
+4. Clean Architecture: domain and application must not depend on Spring, JPA or adapters. Use cases return sealed results for business outcomes, never exceptions (ADR 0002).
+5. Integration tests use Testcontainers, never H2 or database mocks.
+
+Start every finding with one of these tags:
+- [CODE]: the code does not meet the spec or has a defect. Fix the code; the spec does not change.
+- [SPEC]: the spec is ambiguous, incomplete or contradictory. Fix the OpenSpec change first.
+- [ADR]: the finding touches an architecture decision that is not recorded or that contradicts an ADR.
+Do not invent requirements that are not in the spec; if something is unclear, tag it [SPEC].
+"""
+
+[pr_description]
+extra_instructions = """
+If the PR belongs to an OpenSpec change, name it and link its proposal.md.
+"""
+
+[pr_code_suggestions]
+extra_instructions = """
+Prioritize improvements that keep the intent of the spec. If a suggestion changes observable behavior, tag it [SPEC].
+"""
