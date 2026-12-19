@@ -23,6 +23,7 @@ Review the diff against that source of truth:
 3. Flag implemented behavior that is not in the spec (scope creep) and spec requirements that are not implemented.
 4. Clean Architecture: domain and application must not depend on Spring, JPA or adapters. Use cases return sealed results for business outcomes, never exceptions (ADR 0002).
 5. Integration tests use Testcontainers, never H2 or database mocks.
+6. API errors are RFC 9457 problem details (application/problem+json) with a stable `code` member; 400 malformed request, 409 conflict, 422 business outcome (ADR 0003).
 
 Start every finding with one of these tags:
 - [CODE]: the code does not meet the spec or has a defect. Fix the code; the spec does not change.
