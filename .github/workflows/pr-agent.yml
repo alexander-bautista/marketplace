@@ -24,7 +24,8 @@ jobs:
     # Skip bot events, and comments on plain issues that are not PRs.
     if: ${{ github.event.sender.type != 'Bot' && (github.event_name == 'pull_request' || github.event.issue.pull_request) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Room for two LLM attempts of up to 5 minutes each (config.ai_timeout) plus describe.
+    timeout-minutes: 20
     steps:
       # Image of PR-Agent release v0.51.0, pinned by digest so it cannot change under us.
       - name: PR-Agent
@@ -35,6 +36,8 @@ jobs:
           # Change the model without touching this file: Settings > Variables > PR_AGENT_MODEL.
           config.model: ${{ vars.PR_AGENT_MODEL || 'gemini/gemini-3.8-flash' }}
           config.fallback_models: '[]'
+          # Seconds per LLM call. The default 120 is too short to review a large PR (PR #2 timed out twice).
+          config.ai_timeout: '300'
           github_action_config.auto_describe: 'true'
           github_action_config.auto_review: 'true'
           github_action_config.auto_improve: 'false'
