@@ -9,32 +9,27 @@ import com.tngtech.archunit.lang.ArchRule;
  * Enforces the Clean Architecture layer rules on production code. Test classes, including the
  * fixtures under {@code architecture.fixture}, are excluded.
  *
- * <p>Each rule opts into {@code allowEmptyShould(true)} individually because the domain and
- * application layers do not exist yet. Tolerance is never enabled globally, so any other rule that
- * matches no classes (for example, a misspelled package) still fails.
+ * <p>Rules are strict: a rule that matches no classes fails, so a misspelled or moved package cannot
+ * silently disable a check.
  */
 @AnalyzeClasses(packages = "com.marketplace.order", importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
 
     private static final LayerRules RULES = new LayerRules("com.marketplace.order");
 
-    // TODO(create-order): remove allowEmptyShould
     @ArchTest
     static final ArchRule domainIndependentOfFrameworks =
-            RULES.domainIndependentOfFrameworks().allowEmptyShould(true);
+            RULES.domainIndependentOfFrameworks();
 
-    // TODO(create-order): remove allowEmptyShould
     @ArchTest
     static final ArchRule applicationIndependentOfFrameworks =
-            RULES.applicationIndependentOfFrameworks().allowEmptyShould(true);
+            RULES.applicationIndependentOfFrameworks();
 
-    // TODO(create-order): remove allowEmptyShould
     @ArchTest
     static final ArchRule domainDependsOnNothingOutward =
-            RULES.domainDependsOnNothingOutward().allowEmptyShould(true);
+            RULES.domainDependsOnNothingOutward();
 
-    // TODO(create-order): remove allowEmptyShould
     @ArchTest
     static final ArchRule applicationDoesNotDependOnAdapters =
-            RULES.applicationDoesNotDependOnAdapters().allowEmptyShould(true);
+            RULES.applicationDoesNotDependOnAdapters();
 }
