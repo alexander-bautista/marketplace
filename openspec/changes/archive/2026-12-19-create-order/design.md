@@ -128,7 +128,7 @@ Nothing is written before step 5, so non-success results never leave partial sta
 
 - `POST /orders`, header `X-Buyer-Id` required, body `{ market, currency, idempotencyKey, lines: [{ itemId, quantity }] }`.
 - Shape validation with Bean Validation plus a mapping step (ISO currency via `Currency.getInstance`, uppercase two-letter market, unique items) -> 400 before the use case is called.
-- Results mapped with an exhaustive `switch`; errors returned as RFC 9457 `ProblemDetail` with a stable `code` and the outcome's data (item ids, market, currencies, sellers), as fixed by [ADR 0003](../../../docs/adr/0003-api-errors-as-problem-details.md). Every 400, including a missing header or an unreadable body, carries `code` `INVALID_REQUEST`.
+- Results mapped with an exhaustive `switch`; errors returned as RFC 9457 `ProblemDetail` with a stable `code` and the outcome's data (item ids, market, currencies, sellers), as fixed by [ADR 0003](../../../../docs/adr/0003-api-errors-as-problem-details.md). Every 400, including a missing header or an unreadable body, carries `code` `INVALID_REQUEST`.
 - Response for `Created` and `AlreadyCreated`: order id, status, market, currency, seller id and country, both totals and the lines with their snapshots.
 - Amounts and rates are JSON strings in one format only, digits with an optional decimal part (`41390.00`, `4139.00`), written by `DecimalText`: no currency symbols (`$`, `€`), thousands separators, signs or scientific notation. The currency always travels in its own field.
 

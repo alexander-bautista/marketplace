@@ -56,16 +56,16 @@ Dependencies MUST point inward: `domain` MUST NOT depend on `application` or `ad
 - **WHEN** the service's tests run
 - **THEN** the architecture check passes
 
-### Requirement: Explicit tolerance for layers that do not exist yet
-Each layer rule SHALL pass when its layer has no code yet, only if that rule explicitly declares the tolerance. A rule without that declaration that matches no code MUST fail.
+### Requirement: Layer rules always check code
+Every layer rule MUST check at least one class. A rule that matches no class MUST fail, whatever the reason.
 
-#### Scenario: Layer not created yet
-- **GIVEN** there is no code in `domain` or `application`
+#### Scenario: Layers with code
+- **GIVEN** classes exist in `domain`, `application` and `adapters`
 - **WHEN** the service's tests run
-- **THEN** the layer rules pass
+- **THEN** every layer rule checks at least one class and the architecture check passes
 
 #### Scenario: Rule that matches no code by mistake
-- **GIVEN** a rule with no declared tolerance whose target package matches no class, for example because of a misspelled name
+- **GIVEN** a layer rule whose target package matches no class, for example because of a misspelled name
 - **WHEN** the rule is evaluated
 - **THEN** the check fails, reporting that the rule checked no classes
 

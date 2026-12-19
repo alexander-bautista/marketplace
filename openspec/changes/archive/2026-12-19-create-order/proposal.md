@@ -47,4 +47,4 @@
 - The real catalog, pricing and user-product services.
 - Reading or listing orders.
 
-ADRs: [0001 Clean Architecture layers](../../../docs/adr/0001-clean-architecture-layers.md), [0002 Business outcomes as sealed results](../../../docs/adr/0002-business-outcomes-as-sealed-results.md), [0003 API errors as Problem Details](../../../docs/adr/0003-api-errors-as-problem-details.md)
+ADRs: [0001 Clean Architecture layers](../../../../docs/adr/0001-clean-architecture-layers.md), [0002 Business outcomes as sealed results](../../../../docs/adr/0002-business-outcomes-as-sealed-results.md), [0003 API errors as Problem Details](../../../../docs/adr/0003-api-errors-as-problem-details.md)
