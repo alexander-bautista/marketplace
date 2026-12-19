@@ -76,7 +76,7 @@ class OrderLineEntity {
     @Column(name = "fx_to", length = 3)
     String fxTo;
 
-    @Column(name = "fx_rate", precision = 24, scale = 10)
+    @Column(name = "fx_rate", precision = 19, scale = 8)
     BigDecimal fxRate;
 
     @Column(name = "fx_as_of")
