@@ -7,6 +7,8 @@ context: |
   Domain objects are immutable records where possible; JPA entities live only in adapters.
   Test-first: every requirement scenario maps to at least one test.
   Integration tests use Testcontainers, never H2 or mocks of the database.
+  Use cases return sealed result types for business outcomes, never exceptions; exceptions only for technical failures (ADR 0002).
+  API errors are RFC 9457 problem details (application/problem+json) with a stable `code` member; 400 malformed, 409 conflict, 422 business outcome (ADR 0003).
   Write all artifacts (proposals, specs, design, tasks, ADRs), code, identifiers and comments in English.
 
 rules:
