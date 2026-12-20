@@ -1,7 +1,7 @@
 schema: spec-driven
 
 context: |
-  Monorepo; order-service is Java 21 + Spring Boot 4, Postgres (Flyway), Redis.
+  Monorepo; order-service is Java 21 + Spring Boot 4, Postgres (Flyway).
   Clean Architecture: domain -> application -> adapters (in/web, out/persistence).
   domain and application must not depend on Spring, JPA or adapters (enforced by ArchUnit).
   Domain objects are immutable records where possible; JPA entities live only in adapters.

@@ -34,7 +34,7 @@ jobs:
           cache: maven
 
       # verify = compile + unit tests + ArchUnit + Testcontainers tests.
-      # ubuntu-latest ships Docker, so Testcontainers starts real Postgres and Redis.
+      # ubuntu-latest ships Docker, so Testcontainers starts a real Postgres.
       - name: Maven verify
         run: ./mvnw --batch-mode --no-transfer-progress verify
 
