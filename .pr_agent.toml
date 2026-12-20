@@ -24,6 +24,7 @@ Review the diff against that source of truth:
 4. Clean Architecture: domain and application must not depend on Spring, JPA or adapters. Use cases return sealed results for business outcomes, never exceptions (ADR 0002).
 5. Integration tests use Testcontainers, never H2 or database mocks.
 6. API errors are RFC 9457 problem details (application/problem+json) with a stable `code` member; 400 malformed request, 409 conflict, 422 business outcome (ADR 0003).
+7. Service docs live in <service>/docs/ and change in the same PR as the code: a new or changed use case updates docs/use-cases/<use-case>.md, a change to layers, ports, adapters or the domain model updates docs/architecture.md, and a new Flyway migration updates docs/data-model.md. Flag a PR that misses one, tagged [CODE].
 
 Start every finding with one of these tags:
 - [CODE]: the code does not meet the spec or has a defect. Fix the code; the spec does not change.

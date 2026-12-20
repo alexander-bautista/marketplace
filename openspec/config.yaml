@@ -20,3 +20,4 @@ rules:
   tasks:
     - Small tasks, each one ending with passing tests
     - First task of every change is the failing test
+    - "Last task of every change updates the service docs (see CLAUDE.md): docs/use-cases/<use-case>.md for each new or changed use case, docs/architecture.md when layers, ports, adapters or the domain model change, docs/data-model.md when a migration is added"
