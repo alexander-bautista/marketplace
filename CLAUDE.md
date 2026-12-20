@@ -22,3 +22,7 @@ Keep them current in the same PR as the code change:
 - A new Flyway migration updates `docs/data-model.md`. The migrations are the source of truth, not the JPA (Java Persistence API) entities.
 - Draw diagrams from the code in the branch, not from PR descriptions or specs.
 - One service owns its tables (database per service). Cross-service views, such as a context map, go in the root `docs/` once there is more than one service.
+
+## Pull requests
+
+Agents always open pull requests as drafts (`gh pr create --draft`) and never merge them. Alexander reviews and merges.
