@@ -1,13 +1,13 @@
 # AI (artificial intelligence) reviewer: PR-Agent with Gemini reviews every PR (pull request).
 # It is deliberately not Claude, because Claude writes the code.
-# Automatic: /describe and /review once, when the PR opens or leaves draft (ready for review).
+# Automatic: /describe and /review once, when the PR leaves draft (ready for review).
 # Skipped when the PR only touches Markdown files or openspec/.
 # Manual: comment /review on the PR to review new pushes; also /improve or /ask "<question>".
 name: PR Agent
 
 on:
   pull_request:
-    types: [opened, ready_for_review]
+    types: [ready_for_review]
     paths-ignore:
       - '**/*.md'
       - 'openspec/**'
@@ -45,4 +45,4 @@ jobs:
           github_action_config.auto_describe: 'true'
           github_action_config.auto_review: 'true'
           github_action_config.auto_improve: 'false'
-          github_action_config.pr_actions: '["opened", "ready_for_review"]'
+          github_action_config.pr_actions: '["ready_for_review"]'
