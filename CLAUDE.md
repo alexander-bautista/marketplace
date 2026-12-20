@@ -1,0 +1,24 @@
+# Marketplace
+
+Monorepo of marketplace services. order-service is Java 21 + Spring Boot 4 with PostgreSQL (Flyway).
+Work is spec-driven with OpenSpec: project rules are in `openspec/config.yaml`, current specs in `openspec/specs/`, architecture decisions (ADRs, Architecture Decision Records) in `docs/adr/`.
+Write everything in the repository in English: code, comments, specs, docs, commit messages and PR (pull request) descriptions.
+
+## Service documentation
+
+Each service keeps its docs next to its code, with diagrams in Mermaid:
+
+```
+<service>/docs/
+  architecture.md        # context (C4 level 1), components (C4 level 3), domain class diagram
+  data-model.md          # ER (entity relationship) diagram, constraints, domain-to-column mapping
+  use-cases/<name>.md    # sequence diagram (including error paths), outcomes table, key rules
+```
+
+Keep them current in the same PR as the code change:
+
+- A new or changed use case creates or updates `docs/use-cases/<name>.md`. Add a state diagram only when the use case changes the order states.
+- A change to layers, ports, adapters or the domain model updates `docs/architecture.md`.
+- A new Flyway migration updates `docs/data-model.md`. The migrations are the source of truth, not the JPA (Java Persistence API) entities.
+- Draw diagrams from the code in the branch, not from PR descriptions or specs.
+- One service owns its tables (database per service). Cross-service views, such as a context map, go in the root `docs/` once there is more than one service.
