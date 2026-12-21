@@ -10,6 +10,7 @@ context: |
   Use cases return sealed result types for business outcomes, never exceptions; exceptions only for technical failures (ADR 0002).
   API errors are RFC 9457 problem details (application/problem+json) with a stable `code` member; 400 malformed, 409 conflict, 422 business outcome (ADR 0003).
   Write all artifacts (proposals, specs, design, tasks, ADRs), code, identifiers and comments in English.
+  Small PRs (pull requests): 400 changed lines as the target, 800 at most, tests included. A larger change ships in several PRs, each keeping main green.
 
 rules:
   proposal:
@@ -20,4 +21,5 @@ rules:
   tasks:
     - Small tasks, each one ending with passing tests
     - First task of every change is the failing test
+    - When a change exceeds the PR size rule, group its tasks by PR, each group ending with passing tests
     - "Last task of every change updates the service docs (see CLAUDE.md): docs/use-cases/<use-case>.md for each new or changed use case, docs/architecture.md when layers, ports, adapters or the domain model change, docs/data-model.md when a migration is added"
