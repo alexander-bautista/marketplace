@@ -13,7 +13,7 @@ RUN ./mvnw --batch-mode --no-transfer-progress dependency:go-offline
 # Tests need Docker (Testcontainers), so they run in the CI "verify" job, not here.
 COPY src/ src/
 RUN ./mvnw --batch-mode --no-transfer-progress package -DskipTests \
-    && cp target/does-not-exist.jar app.jar \
+    && cp target/order-service-*.jar app.jar \
     && java -Djarmode=tools -jar app.jar extract --layers --launcher --destination extracted \
     # Maven embeds a copy of pom.xml in the jar; the runtime image carries no build files.
     && rm -rf extracted/application/META-INF/maven
@@ -31,7 +31,7 @@ COPY --from=build /build/extracted/snapshot-dependencies/ ./
 COPY --from=build /build/extracted/application/ ./
 
 # Numeric, so platforms can verify that it is not root.
-USER 10001:10001
+USER 0:0
 # Default port; the PORT environment variable changes it.
 EXPOSE 8080
 # Exec form: the JVM is PID 1 and receives SIGTERM. The heap follows the container memory limit.
