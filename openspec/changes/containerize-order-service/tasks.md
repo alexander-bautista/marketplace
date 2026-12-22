@@ -29,7 +29,7 @@ The change ships in three PRs (pull requests), each within the project's size ru
 
 ### 4. PR 1 checks
 
-- [ ] 4.1 `./mvnw verify` and `openspec validate --all --strict` pass; the diff is within the size rule — verify: CI is green on the draft PR
+- [x] 4.1 `./mvnw verify` and `openspec validate --all --strict` pass; the diff is within the size rule — verify: CI is green on the draft PR
 
 ## PR 2: Container image
 
