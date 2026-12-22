@@ -48,7 +48,7 @@ The change ships in three PRs (pull requests), each within the project's size ru
 
 ### 7. CI
 
-- [ ] 7.1 Add a "Build container image" job to `.github/workflows/ci.yml` that builds with `docker/build-push-action` (`push: false`, `load: true`, `cache-from: type=gha`, `cache-to: type=gha,mode=max`) and runs `scripts/smoke-test-image.sh` — verify: the job is green on the PR, a second run shows the dependency layer as `CACHED`, and a deliberately broken build in a scratch commit makes it fail
+- [x] 7.1 Add a "Build container image" job to `.github/workflows/ci.yml` that builds with `docker/build-push-action` (`push: false`, `load: true`, `cache-from: type=gha`, `cache-to: type=gha,mode=max`) and runs `scripts/smoke-test-image.sh` — verify: the job is green on the PR, a second run shows the dependency layer as `CACHED`, and a deliberately broken build in a scratch commit makes it fail
 
 ### 8. Service docs
 
