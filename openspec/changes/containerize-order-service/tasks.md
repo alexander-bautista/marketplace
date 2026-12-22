@@ -42,7 +42,7 @@ The change ships in three PRs (pull requests), each within the project's size ru
 
 ### 6. PR 2 checks
 
-- [ ] 6.1 `./mvnw verify` and `openspec validate --all --strict` pass; the diff is within the size rule — verify: CI is green on the draft PR
+- [x] 6.1 `./mvnw verify` and `openspec validate --all --strict` pass; the diff is within the size rule — verify: CI is green on the draft PR
 
 ## PR 3: CI job, docs and archive
 
@@ -52,7 +52,7 @@ The change ships in three PRs (pull requests), each within the project's size ru
 
 ### 8. Service docs
 
-- [ ] 8.1 Update `order-service/docs/architecture.md`: a "Runtime" section with the image stages, the environment variables (`PORT`, `SPRING_DATASOURCE_*`, `SPRING_FLYWAY_ENABLED`), the probes, the `local` profile and links to ADR 0004 and `order-service/README.md`. Draw it from the code in the branch — verify: every variable and endpoint in the section exists in the code, and `openspec validate --all --strict` passes
+- [x] 8.1 Update `order-service/docs/architecture.md`: a "Runtime" section with the image stages, the environment variables (`PORT`, `SPRING_DATASOURCE_*`, `SPRING_FLYWAY_ENABLED`), the probes, the `local` profile and links to ADR 0004 and `order-service/README.md`. Draw it from the code in the branch — verify: every variable and endpoint in the section exists in the code, and `openspec validate --all --strict` passes
 
 ## Workflow follow-up
 
