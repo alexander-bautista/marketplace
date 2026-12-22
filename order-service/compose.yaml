@@ -7,3 +7,9 @@ services:
       - 'POSTGRES_USER=ordersuser'
     ports:
       - '5432'
+    volumes:
+      # Named volume: data survives `docker compose down`; `docker compose down -v` resets it.
+      - 'orders-data:/var/lib/postgresql'
+
+volumes:
+  orders-data:
