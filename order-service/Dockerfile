@@ -13,7 +13,7 @@ RUN ./mvnw --batch-mode --no-transfer-progress dependency:go-offline
 # Tests need Docker (Testcontainers), so they run in the CI "verify" job, not here.
 COPY src/ src/
 RUN ./mvnw --batch-mode --no-transfer-progress package -DskipTests \
-    && cp target/order-service-*.jar app.jar \
+    && cp target/does-not-exist.jar app.jar \
     && java -Djarmode=tools -jar app.jar extract --layers --launcher --destination extracted \
     # Maven embeds a copy of pom.xml in the jar; the runtime image carries no build files.
     && rm -rf extracted/application/META-INF/maven
