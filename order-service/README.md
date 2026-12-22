@@ -61,3 +61,23 @@ cd order-service
 ```
 
 Integration tests start their own Postgres with Testcontainers; they do not use the local database or the `local` profile.
+
+## Container image
+
+The [Dockerfile](Dockerfile) builds the service with only Docker, no local Java needed ([ADR 0004](../docs/adr/0004-container-image-with-dockerfile.md)). The image runs as a non-root user and has no database configuration: it comes from environment variables when the container starts.
+
+```bash
+cd order-service
+docker build -t order-service:dev .
+scripts/smoke-test-image.sh order-service:dev
+```
+
+The smoke test needs Docker and `curl`. It starts its own Postgres, checks the image (user, contents, port, probes, migrations, missing configuration and shutdown) and removes its containers at the end. It does not touch the local data.
+
+| Variable | Required | Meaning |
+|---|---|---|
+| `SPRING_DATASOURCE_URL` | Yes | JDBC (Java Database Connectivity) URL, for example `jdbc:postgresql://host:5432/orders` |
+| `SPRING_DATASOURCE_USERNAME` | Yes | Database user |
+| `SPRING_DATASOURCE_PASSWORD` | Yes | Database password; in a deployment it must come from a secret manager |
+| `PORT` | No | HTTP port, 8080 by default |
+| `SPRING_FLYWAY_ENABLED` | No | `false` turns off migrations on startup; on by default |
