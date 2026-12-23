@@ -42,17 +42,17 @@ The change ships in three PRs (pull requests), each within the project's size ru
 
 ### 6. PR 2 checks
 
-- [ ] 6.1 `./mvnw verify` and `openspec validate --all --strict` pass; the diff is within the size rule — verify: CI is green on the draft PR
+- [x] 6.1 `./mvnw verify` and `openspec validate --all --strict` pass; the diff is within the size rule — verify: CI is green on the draft PR
 
 ## PR 3: CI job, docs and archive
 
 ### 7. CI
 
-- [ ] 7.1 Add a "Build container image" job to `.github/workflows/ci.yml` that builds with `docker/build-push-action` (`push: false`, `load: true`, `cache-from: type=gha`, `cache-to: type=gha,mode=max`) and runs `scripts/smoke-test-image.sh` — verify: the job is green on the PR, a second run shows the dependency layer as `CACHED`, and a deliberately broken build in a scratch commit makes it fail
+- [x] 7.1 Add a "Build container image" job to `.github/workflows/ci.yml` that builds with `docker/build-push-action` (`push: false`, `load: true`, `cache-from: type=gha`, `cache-to: type=gha,mode=max`) and runs `scripts/smoke-test-image.sh` — verify: the job is green on the PR, a second run shows the dependency layer as `CACHED`, and a deliberately broken build in a scratch commit makes it fail
 
 ### 8. Service docs
 
-- [ ] 8.1 Update `order-service/docs/architecture.md`: a "Runtime" section with the image stages, the environment variables (`PORT`, `SPRING_DATASOURCE_*`, `SPRING_FLYWAY_ENABLED`), the probes, the `local` profile and links to ADR 0004 and `order-service/README.md`. Draw it from the code in the branch — verify: every variable and endpoint in the section exists in the code, and `openspec validate --all --strict` passes
+- [x] 8.1 Update `order-service/docs/architecture.md`: a "Runtime" section with the image stages, the environment variables (`PORT`, `SPRING_DATASOURCE_*`, `SPRING_FLYWAY_ENABLED`), the probes, the `local` profile and links to ADR 0004 and `order-service/README.md`. Draw it from the code in the branch — verify: every variable and endpoint in the section exists in the code, and `openspec validate --all --strict` passes
 
 ## Workflow follow-up
 

@@ -1,5 +1,6 @@
 # CI (Continuous Integration): every PR (pull request) to main and every push to main
-# must build, pass all tests (unit, ArchUnit, Testcontainers integration) and carry valid OpenSpec artifacts.
+# must build, pass all tests (unit, ArchUnit, Testcontainers integration), produce a working container image
+# and carry valid OpenSpec artifacts.
 name: CI
 
 on:
@@ -45,6 +46,32 @@ jobs:
           name: test-reports
           path: order-service/target/surefire-reports/
           retention-days: 7
+
+  container-image:
+    name: Build container image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      # Third-party actions are pinned by commit: a tag can be moved to other code.
+      # Buildx with its own builder is what makes the GitHub Actions cache available.
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # Built for the smoke test only: loaded into the local Docker, never pushed to a registry.
+      # mode=max also caches the build stage, where the dependencies are.
+      - name: Build image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: order-service
+          push: false
+          load: true
+          tags: order-service:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke test
+        run: order-service/scripts/smoke-test-image.sh order-service:ci
 
   openspec-validate:
     name: Validate OpenSpec

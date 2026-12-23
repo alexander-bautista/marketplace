@@ -19,7 +19,7 @@
 
 ## Decisions
 
-1. **Multi-stage Dockerfile** ([ADR 0004](../../../docs/adr/0004-container-image-with-dockerfile.md)). The build stage uses `eclipse-temurin:21-jdk` and the Maven wrapper. The runtime stage uses `eclipse-temurin:21-jre` and runs a dedicated non-root user with a fixed uid. Both base images are pinned by digest, like the PR-Agent image.
+1. **Multi-stage Dockerfile** ([ADR 0004](../../../../docs/adr/0004-container-image-with-dockerfile.md)). The build stage uses `eclipse-temurin:21-jdk` and the Maven wrapper. The runtime stage uses `eclipse-temurin:21-jre` and runs a dedicated non-root user with a fixed uid. Both base images are pinned by digest, like the PR-Agent image.
    - *Alternatives:* Jib (no Dockerfile, no Docker daemon, but hides the image layout we want to learn and review) and Cloud Native Buildpacks via `spring-boot:build-image` (one command, but a larger image and less control over the user and layers). The trade-offs are in the ADR.
 2. **Layer order for caching.** The build stage copies `.mvn/`, `mvnw` and `pom.xml`, runs `./mvnw dependency:go-offline`, and only then copies `src/` and runs `package`. A change that does not touch `pom.xml` reuses the dependency layer.
 3. **Layered jar.** The build stage extracts the jar with `java -Djarmode=tools -jar app.jar extract --layers --launcher`, and the runtime stage copies dependencies first and application classes last. A code-only change rebuilds only the last layer.

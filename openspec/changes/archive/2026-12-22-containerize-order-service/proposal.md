@@ -15,7 +15,7 @@
 - The local Postgres keeps its data in a named Docker volume, so stopping Docker Compose does not lose it.
 - Graceful shutdown: on `SIGTERM` the service stops taking new requests and lets in-flight requests finish within a bounded time.
 - CI builds the image on every PR (pull request) and smoke-tests it against Postgres, reusing cached layers between runs. The image is not pushed anywhere.
-- New ADR (Architecture Decision Record): [ADR 0004](../../../docs/adr/0004-container-image-with-dockerfile.md), a multi-stage Dockerfile rather than Jib or Cloud Native Buildpacks.
+- New ADR (Architecture Decision Record): [ADR 0004](../../../../docs/adr/0004-container-image-with-dockerfile.md), a multi-stage Dockerfile rather than Jib or Cloud Native Buildpacks.
 
 ## Capabilities
 

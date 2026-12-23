@@ -1,10 +1,10 @@
 # order-service architecture
 
-How order-service is built today. Update this file in the same PR (pull request) whenever layers, ports, adapters or the domain model change.
+How order-service is built today. Update this file in the same PR (pull request) whenever layers, ports, adapters, the domain model or the runtime contract change.
 
 Database tables and their mapping: [data-model.md](data-model.md). Use cases: [use-cases/](use-cases/).
 
-Related decisions: [ADR 0001](../../docs/adr/0001-clean-architecture-layers.md) (Clean Architecture layers), [ADR 0002](../../docs/adr/0002-business-outcomes-as-sealed-results.md) (business outcomes as sealed results), [ADR 0003](../../docs/adr/0003-api-errors-as-problem-details.md) (API errors as problem details).
+Related decisions: [ADR 0001](../../docs/adr/0001-clean-architecture-layers.md) (Clean Architecture layers), [ADR 0002](../../docs/adr/0002-business-outcomes-as-sealed-results.md) (business outcomes as sealed results), [ADR 0003](../../docs/adr/0003-api-errors-as-problem-details.md) (API errors as problem details), [ADR 0004](../../docs/adr/0004-container-image-with-dockerfile.md) (container image with a Dockerfile).
 
 ## Context (C4 level 1)
 
@@ -150,3 +150,46 @@ classDiagram
 ```
 
 Invariants checked by `Order`: at least one line, no item repeated, every line priced in the market currency, and one reference currency for all lines. `PriceSnapshot` requires an exchange rate when the local and reference currencies differ.
+
+## Runtime
+
+order-service runs as a container. The [Dockerfile](../Dockerfile) builds the image in two stages, and only the second one ships ([ADR 0004](../../docs/adr/0004-container-image-with-dockerfile.md)). CI builds the image and runs [smoke-test-image.sh](../scripts/smoke-test-image.sh) on every PR; it does not publish it. To build and test it locally, see the [README](../README.md#container-image).
+
+```mermaid
+flowchart LR
+    source["pom.xml, src/"]
+    subgraph build["Build stage (JDK 21)"]
+        direction TB
+        deps["Download dependencies"] --> package["Package the jar<br/>(tests run in CI, not here)"] --> extract["Extract the jar into layers"]
+    end
+    subgraph runtime["Runtime stage (JRE 21), the shipped image"]
+        direction TB
+        layers["/app: dependencies, loader,<br/>application classes"] --> jvm["JVM as PID 1<br/>user 10001"]
+    end
+    source --> deps
+    extract -- "copy layers only" --> layers
+```
+
+### Configuration
+
+All configuration comes from outside the image, through environment variables:
+
+| Variable | Default | Effect |
+|---|---|---|
+| `PORT` | `8080` | HTTP port |
+| `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` | none | Database connection. Without the URL, startup fails |
+| `SPRING_FLYWAY_ENABLED` | `true` | `false` skips the migrations. Startup still fails when the schema does not match the JPA entities (`ddl-auto=validate`) |
+
+The `local` profile is for development only. `./mvnw spring-boot:run` activates it, and it starts Postgres from [compose.yaml](../compose.yaml) and connects to it, so no variable is needed. The container does not use it.
+
+### Health and shutdown
+
+| Endpoint | Depends on the database | Use |
+|---|---|---|
+| `/actuator/health` | Yes | Overall status |
+| `/actuator/health/liveness` | No | Restart the instance when it is `DOWN` |
+| `/actuator/health/readiness` | Yes | Send traffic only while it is `UP` |
+
+Responses never include component details. Liveness ignores the database on purpose: restarting the service does not fix a database outage.
+
+On `SIGTERM` the service refuses new requests and gives the active ones 6 seconds to finish. Tomcat can wait up to 2 seconds more, so the process exits within the 10 seconds Cloud Run allows.
