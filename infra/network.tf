@@ -10,7 +10,7 @@ resource "google_compute_network" "marketplace" {
 resource "google_compute_subnetwork" "cloud_run" {
   name          = "cloud-run"
   network       = google_compute_network.marketplace.id
-  region        = var.region
+  region = var.region
   ip_cidr_range = "10.10.0.0/26"
 }
 
