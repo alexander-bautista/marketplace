@@ -4,12 +4,24 @@ services:
     env_file: ../.env
     environment:
       - 'POSTGRES_DB=orders'
-      - 'POSTGRES_USER=ordersuser'
+      - 'POSTGRES_USER=order_migrator'
     ports:
-      - '5432'
+      - '127.0.0.1:${ORDER_DB_PORT:-5432}:5432'
+    labels:
+      # Spring Boot would connect everything as POSTGRES_USER. config/application-local.properties sets both users instead.
+      org.springframework.boot.ignore: true
+    healthcheck:
+      # Over TCP: while the image initializes, its temporary server listens only on the Unix socket.
+      test: ['CMD', 'pg_isready', '--host', '127.0.0.1', '--username', 'order_migrator', '--dbname', 'orders']
+      interval: 1s
+      timeout: 3s
+      retries: 60
     volumes:
       # Named volume: data survives `docker compose down`; `docker compose down -v` resets it.
       - 'orders-data:/var/lib/postgresql'
+      # Run only when the volume is empty, in this order.
+      - './db/roles.sql:/docker-entrypoint-initdb.d/01-roles.sql:ro'
+      - './db/create-app-user.sh:/docker-entrypoint-initdb.d/02-create-app-user.sh:ro'
 
 volumes:
   orders-data:

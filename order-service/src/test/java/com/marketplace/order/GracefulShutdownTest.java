@@ -8,6 +8,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -21,7 +22,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * The service-runtime graceful shutdown scenarios. Closing the application context runs the same shutdown that
@@ -34,7 +34,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 class GracefulShutdownTest {
 
     @Container
-    static final PostgreSQLContainer postgres = new PostgreSQLContainer(TestcontainersConfiguration.POSTGRES_IMAGE);
+    static final OrderPostgresContainer postgres = new OrderPostgresContainer();
 
     /** Test-only endpoint that holds a request open for a given time. It is never part of the packaged service. */
     @RestController
@@ -62,11 +62,8 @@ class GracefulShutdownTest {
     @BeforeEach
     void startApplication() {
         context = new SpringApplicationBuilder(OrderServiceApplication.class, SlowController.class)
-                .properties(
-                        "server.port=0",
-                        "spring.datasource.url=" + postgres.getJdbcUrl(),
-                        "spring.datasource.username=" + postgres.getUsername(),
-                        "spring.datasource.password=" + postgres.getPassword())
+                .properties("server.port=0")
+                .properties(Map.copyOf(postgres.connectionProperties()))
                 .run();
         port = context.getEnvironment().getRequiredProperty("local.server.port", Integer.class);
     }

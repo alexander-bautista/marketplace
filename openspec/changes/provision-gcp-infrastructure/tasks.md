@@ -19,10 +19,10 @@ Tasks marked **(cloud)** change the Google Cloud project. They run only after Al
 
 ### 2. Database users
 
-- [ ] 2.1 Write an integration test that connects as `order_app`: it reads and writes rows, and creating, altering or dropping a table is refused — verify: the test **fails** because the user does not exist
-- [ ] 2.2 Add `order-service/db/roles.sql` (roles `order_writer` and `order_reader`, default privileges, safe to run twice) and use both users in every Testcontainers test: Flyway as `order_migrator`, the service as `order_app` — verify: `./mvnw verify` passes, and running the file twice gives no error
-- [ ] 2.3 Use both users in `compose.yaml`, the `local` profile and `.env.example` — verify: with a new volume, `./mvnw spring-boot:run` reports readiness `UP`, the tables belong to `order_migrator` and the open connections of the service belong to `order_app`
-- [ ] 2.4 Write `docs/adr/0006-separate-database-users.md`, and update `order-service/README.md` (users, port, how to recreate the volume and that it deletes local data) and `order-service/docs/data-model.md` (who can do what) — verify: every command in the README runs as written, and `scripts/smoke-test-image.sh` still passes
+- [x] 2.1 Write an integration test that connects as `order_app`: it reads and writes rows, and creating, altering or dropping a table is refused — verify: the test **fails** because the user does not exist
+- [x] 2.2 Add `order-service/db/roles.sql` (roles `order_writer` and `order_reader`, default privileges, safe to run twice) and use both users in every Testcontainers test: Flyway as `order_migrator`, the service as `order_app` — verify: `./mvnw verify` passes, and running the file twice gives no error
+- [x] 2.3 Use both users in `compose.yaml`, the `local` profile and `.env.example` — verify: with a new volume, `./mvnw spring-boot:run` reports readiness `UP`, the tables belong to `order_migrator` and the open connections of the service belong to `order_app`
+- [x] 2.4 Write `docs/adr/0006-separate-database-users.md`, and update `order-service/README.md` (users, port, how to recreate the volume and that it deletes local data) and `order-service/docs/data-model.md` (who can do what) — verify: every command in the README runs as written, and `scripts/smoke-test-image.sh` still passes
 
 ## PR 3: Database
 

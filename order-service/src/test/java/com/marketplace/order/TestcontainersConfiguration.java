@@ -1,21 +1,20 @@
 package com.marketplace.order;
 
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
-import org.testcontainers.postgresql.PostgreSQLContainer;
-import org.testcontainers.utility.DockerImageName;
+import org.springframework.test.context.DynamicPropertyRegistrar;
 
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfiguration {
 
-	/** Same Postgres major version as compose.yaml, so tests and local development agree. */
-	public static final DockerImageName POSTGRES_IMAGE = DockerImageName.parse("postgres:18");
+	@Bean
+	OrderPostgresContainer postgresContainer() {
+		return new OrderPostgresContainer();
+	}
 
 	@Bean
-	@ServiceConnection
-	PostgreSQLContainer postgresContainer() {
-		return new PostgreSQLContainer(POSTGRES_IMAGE);
+	DynamicPropertyRegistrar databaseUsers(OrderPostgresContainer postgres) {
+		return postgres::register;
 	}
 
 }

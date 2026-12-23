@@ -65,6 +65,18 @@ Mermaid does not allow commas inside a type, so `NUMERIC(19_4)` stands for `NUME
 | `ck_order_lines_warranty_complete` | `order_lines` | The three `warranty_*` columns are all null or all set. |
 | `quantity > 0` | `order_lines` | No empty lines. |
 
+## Database users
+
+[db/roles.sql](../db/roles.sql) defines the permissions, the same in development, tests and production ([ADR 0006](../../docs/adr/0006-separate-database-users.md)).
+
+| User | Role | Rows | Schema |
+|---|---|---|---|
+| `order_migrator` (Flyway) | Owner of the tables | Read and write | Create and change |
+| `order_app` (the service) | `order_writer` | Read and write | None |
+| Developers, in the cloud only | `order_reader` | Read | None |
+
+A new table gets these permissions by itself when a migration run by `order_migrator` creates it. Sequences do not: a migration that adds one must also grant its use to `order_writer`.
+
 ## Domain to columns
 
 The domain model (see [architecture.md](architecture.md#domain-model)) and the tables are not the same shape. `OrderEntityMapper` in `adapters/out/persistence` does the mapping.
