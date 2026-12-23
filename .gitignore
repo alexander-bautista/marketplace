@@ -4,3 +4,12 @@ target/
 .vscode/
 *.log
 .DS_Store
+
+# Terraform: downloaded providers, local state, saved plans and values that belong to one project.
+# .terraform.lock.hcl is committed on purpose: it pins the provider.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+backend.hcl
