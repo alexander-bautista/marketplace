@@ -11,7 +11,7 @@ Tasks marked **(cloud)** change the Google Cloud project. They run only after Al
 - [x] 1.1 Write `infra/tests/network.tftest.hcl` with a mocked provider: the subnet for Cloud Run is `/26` or larger and the network does not create subnets automatically — verify: `terraform test` **fails** because the resources do not exist
 - [x] 1.2 Add `infra/versions.tf`, `variables.tf`, `apis.tf` and `network.tf` (VPC, subnet, private services access), with `.example` files for the local values and the `.gitignore` entries — verify: `terraform fmt -check`, `terraform validate` and `terraform test` pass, and `git status` does not list the local value files
 - [x] 1.3 Write `infra/scripts/create-state-bucket.sh` (private, versioned bucket; safe to run twice) — verify: `bash -n` passes and the script refuses to run without a project id
-- [ ] 1.4 Add the job "Validate infrastructure" to `.github/workflows/ci.yml`: format, `init -backend=false`, validate and test, with no credentials — verify: the job is green on the PR, and a badly formatted file in a temporary PR makes it fail
+- [x] 1.4 Add the job "Validate infrastructure" to `.github/workflows/ci.yml`: format, `init -backend=false`, validate and test, with no credentials — verify: the job is green on the PR, and a badly formatted file in a temporary PR makes it fail
 - [ ] 1.5 Write `docs/adr/0005-infrastructure-as-code-with-terraform.md` and `infra/README.md`: what Terraform is, the init, plan and apply cycle, what the state is, and how to set up a machine — verify: every command in the README runs as written
 - [ ] 1.6 **(cloud)** Create the state bucket and apply — verify: a second `terraform plan` reports no changes
 
