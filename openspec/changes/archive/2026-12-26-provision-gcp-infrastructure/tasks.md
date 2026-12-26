@@ -36,7 +36,7 @@ Tasks marked **(cloud)** change the Google Cloud project. They run only after Al
 - [x] 3.6 **(cloud)** Apply — verify: the instance has only a private address, no password is in the output of `terraform state pull`, and a second plan reports no changes
 - [x] 3.7 **(cloud)** Check the permissions: the developer's `SELECT` with `gcloud sql instances execute-sql` works and an `UPDATE` is refused; `order_app` is a member of `order_writer` and not of `cloudsqlsuperuser` — verify: the results are in the PR
 - [x] 3.8 **(cloud)** Run each scheduled job once by hand: the stop job stops the instance, a plan while it is stopped reports no changes, and the start job starts it again — verify: the roles and users that existed before the stop are there after the start
-- [ ] 3.9 Check the first real night — verify: the operations list of the instance shows a stop at 00:00 and a start at 08:00, Bogotá time
+- [x] 3.9 Check the first real night — verify: the operations list of the instance shows a stop at 00:00 and a start at 08:00, Bogotá time
 
 ## PR 4: Registry and identities
 
@@ -44,8 +44,8 @@ Tasks marked **(cloud)** change the Google Cloud project. They run only after Al
 
 - [x] 4.1 Write `infra/tests/identities.tftest.hcl`: the federation condition includes the repository and `refs/heads/main`, the runtime identity can read only the password of `order_app`, and the registry keeps 5 images — verify: `terraform test` **fails** because the resources do not exist
 - [x] 4.2 Add `registry.tf` and `identities.tf`, and the values the pipeline needs in `outputs.tf` — verify: `terraform test` passes
-- [ ] 4.3 **(cloud)** Apply — verify: a second plan reports no changes, an anonymous image download is denied, and the IAM (Identity and Access Management) policies of the secrets give the runtime identity only the password of `order_app`
-- [ ] 4.4 Check the federation with a temporary workflow — verify: a run on another branch is denied. The positive case on `main` is checked by the first run of `add-continuous-delivery`
+- [x] 4.3 **(cloud)** Apply — verify: a second plan reports no changes, an anonymous image download is denied, and the IAM (Identity and Access Management) policies of the secrets give the runtime identity only the password of `order_app`
+- [x] 4.4 Check the federation with a temporary workflow — verify: a run on another branch is denied. The positive case on `main` is checked by the first run of `add-continuous-delivery`
 
 ### 5. Service docs
 
@@ -54,4 +54,4 @@ Tasks marked **(cloud)** change the Google Cloud project. They run only after Al
 ## Workflow follow-up
 
 - Open each PR as a draft. After the first green run of PR 1, Alexander adds "Validate infrastructure" to the required checks of the `main` ruleset.
-- Archive the change as the last commit of PR 4, only once that PR is green and Alexander approves; then he merges it.
+- The change is archived in its own PR: PR 4 was merged before the cloud apply, and the last checks need the resources to exist.
