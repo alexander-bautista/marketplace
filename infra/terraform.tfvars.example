@@ -1,2 +1,3 @@
-# Copy to terraform.tfvars, which Git ignores, and set your project id.
-project_id = "your-project-id"
+# Copy to terraform.tfvars, which Git ignores, and set your own values.
+project_id      = "your-project-id"
+developer_email = "you@example.com"

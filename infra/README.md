@@ -30,9 +30,12 @@ When reading a plan, look first at its last line, `Plan: 3 to add, 0 to change, 
 | File | Contents |
 |---|---|
 | `versions.tf` | Versions of Terraform and the provider, and where the state is |
-| `variables.tf` | Values that can change: project and region |
+| `variables.tf` | Values that can change: project, region, developer account and password versions |
 | `apis.tf` | Google services that must be turned on |
 | `network.tf` | Private network, and its connection to the network where Cloud SQL runs |
+| `database.tf` | The PostgreSQL server and the `orders` database |
+| `database_users.tf` | Database users, their roles and their passwords |
+| `schedule.tf` | Nightly stop and morning start |
 | `tests/` | Tests with a fake provider |
 | `scripts/create-state-bucket.sh` | Creates the state bucket, once |
 
@@ -66,7 +69,7 @@ terraform test
    scripts/create-state-bucket.sh <project-id>
    ```
 
-3. Create the two local files and edit them with your project id and the bucket name. Git ignores both.
+3. Create the two local files and edit them with your project id, your Google account and the bucket name. Git ignores both.
 
    ```bash
    cp terraform.tfvars.example terraform.tfvars
@@ -88,7 +91,7 @@ terraform test
    terraform plan -out=change.tfplan
    ```
 
-3. Apply exactly that plan, once Alexander has approved it.
+3. Apply exactly that plan, once Alexander has approved it. Changes to database users or roles need the database running.
 
    ```bash
    terraform apply change.tfplan
@@ -96,3 +99,42 @@ terraform test
 
 4. Run `terraform plan` again. It must say `No changes`.
 5. Merge the PR (pull request).
+
+## Database
+
+PostgreSQL 18, with no public address ([ADR 0007](../docs/adr/0007-cloud-sql-private-and-stopped-at-night.md)). It stops at 00:00 and starts at 08:00, Bogotá time.
+
+### Query it
+
+With your Google account and no password. You can only read, and the database must be running.
+
+```bash
+gcloud sql instances execute-sql marketplace --database=orders --sql="SELECT count(*) FROM orders"
+```
+
+### Start or stop it by hand
+
+It takes a few minutes. The next scheduled stop or start still happens.
+
+```bash
+gcloud sql instances describe marketplace --format="value(state,settings.activationPolicy)"
+gcloud sql instances patch marketplace --activation-policy=ALWAYS   # start
+gcloud sql instances patch marketplace --activation-policy=NEVER    # stop
+```
+
+### Passwords
+
+Terraform generates them and stores them only in Secret Manager. Normal applies never change them. To rotate one, increase its version in `variables.tf` (`order_app_password_version` or `order_migrator_password_version`) and apply. After rotating the one of `order_app`, redeploy the service.
+
+### Cost
+
+Published prices for `us-central1`, read on 2026-12-22, in USD per month:
+
+| Resource | Calculation | Cost |
+|---|---|---|
+| Database instance | 16 h a day, about 487 h at 0.0105 | 5.11 |
+| Database disk | 10 GB at 0.17, also while stopped | 1.70 |
+| Backups | about 0.08 per GB used | under 1 |
+| Cloud Scheduler | 2 jobs, 3 free per billing account | 0 |
+| Secret Manager and state bucket | a few operations and kilobytes | cents |
+| **Total** | | **about 7 to 8** |

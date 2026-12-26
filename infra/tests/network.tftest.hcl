@@ -2,7 +2,8 @@
 mock_provider "google" {}
 
 variables {
-  project_id = "test-project"
+  project_id      = "test-project"
+  developer_email = "developer@example.com"
 }
 
 run "network" {
