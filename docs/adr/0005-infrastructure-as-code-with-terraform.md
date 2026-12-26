@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-22
-- **Change:** `openspec/changes/archive/2026-12-26-provision-gcp-infrastructure`
+- **Change:** `openspec/changes/provision-gcp-infrastructure`
 
 ## Context
 
