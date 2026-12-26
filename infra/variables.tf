@@ -26,3 +26,9 @@ variable "order_app_password_version" {
   type        = number
   default     = 1
 }
+
+variable "github_repository" {
+  description = "The only GitHub repository whose workflows may get Google Cloud credentials."
+  type        = string
+  default     = "alexander-bautista/marketplace"
+}

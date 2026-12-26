@@ -36,6 +36,9 @@ When reading a plan, look first at its last line, `Plan: 3 to add, 0 to change, 
 | `database.tf` | The PostgreSQL server and the `orders` database |
 | `database_users.tf` | Database users, their roles and their passwords |
 | `schedule.tf` | Nightly stop and morning start |
+| `registry.tf` | Private store for the container images |
+| `identities.tf` | What the service and GitHub Actions may do |
+| `outputs.tf` | Values the delivery pipeline needs: `terraform output` shows them |
 | `tests/` | Tests with a fake provider |
 | `scripts/create-state-bucket.sh` | Creates the state bucket, once |
 
@@ -114,7 +117,7 @@ gcloud sql instances execute-sql marketplace --database=orders --sql="SELECT cou
 
 ### Start or stop it by hand
 
-It takes a few minutes. The next scheduled stop or start still happens.
+In the first test, stopping took about 4 minutes and starting about 10, so in the morning the database is ready around 08:10. The next scheduled stop or start still happens.
 
 ```bash
 gcloud sql instances describe marketplace --format="value(state,settings.activationPolicy)"
@@ -136,5 +139,25 @@ Published prices for `us-central1`, read on 2026-12-22, in USD per month:
 | Database disk | 10 GB at 0.17, also while stopped | 1.70 |
 | Backups | about 0.08 per GB used | under 1 |
 | Cloud Scheduler | 2 jobs, 3 free per billing account | 0 |
+| Artifact Registry | 0.5 GB free, then about 0.10 per GB | under 0.10 |
+| Cloud Logging | 50 GiB free per project | 0 |
 | Secret Manager and state bucket | a few operations and kilobytes | cents |
 | **Total** | | **about 7 to 8** |
+
+## Identities
+
+| Identity | Used by | May do |
+|---|---|---|
+| `order-service-runtime` | The service on Cloud Run | Read the password of `order_app` |
+| `github-deployer` | GitHub Actions, only from `main` of this repository | Upload images |
+| `database-scheduler` | The nightly stop and morning start | Read and update Cloud SQL instances |
+
+GitHub has no stored key. It proves which repository and branch a workflow runs on, and Google answers with credentials that expire (Workload Identity Federation).
+
+## Logs
+
+When a scheduled stop or start did not happen, look here first:
+
+```bash
+gcloud logging read 'resource.type="cloud_scheduler_job"' --freshness=1d --format="table(timestamp,resource.labels.job_id,severity,httpRequest.status)"
+```
