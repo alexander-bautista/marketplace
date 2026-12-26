@@ -18,7 +18,8 @@ resource "google_sql_database_instance" "marketplace" {
     disk_autoresize       = true
     disk_autoresize_limit = 20
 
-    # Lets developers run SQL with gcloud, although the database has no public address.
+    # Lets gcloud send SQL to the database, although it has no public address. It grants no permission by itself:
+    # each user can do only what its role allows, and developers have order_reader, which only reads (database_users.tf).
     data_api_access = "ALLOW_DATA_API"
 
     database_flags {
