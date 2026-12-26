@@ -183,6 +183,25 @@ All configuration comes from outside the image, through environment variables:
 
 The `local` profile ([config/application-local.properties](../config/application-local.properties)) is for development only and is not packaged. `./mvnw spring-boot:run` activates it, and it starts Postgres from [compose.yaml](../compose.yaml). It connects with the same two [database users](data-model.md#database-users) as production and reads their passwords from `.env`. The container does not use it.
 
+### Google Cloud
+
+[infra/](../../infra/README.md) creates everything in this diagram except Cloud Run, which comes with the delivery pipeline.
+
+```mermaid
+flowchart LR
+    github["GitHub Actions<br/>(main only)"] -- "uploads images as<br/>github-deployer" --> registry["Artifact Registry<br/>marketplace"]
+    subgraph vpc["Private network: marketplace"]
+        run["Cloud Run: order-service<br/>(not deployed yet)<br/>runs as order-service-runtime"]
+        db[("Cloud SQL: PostgreSQL 18<br/>database orders")]
+    end
+    registry -.-> run
+    secret["Secret Manager<br/>order-app-db-password"] -.-> run
+    run -. "user order_app,<br/>encrypted" .-> db
+    scheduler["Cloud Scheduler"] -- "stops at 00:00,<br/>starts at 08:00" --> db
+```
+
+Dotted lines start working with the first deployment. The database has no public address, and from 00:00 until about 08:10 (Bogotá) it does not answer, so readiness is `DOWN` ([ADR 0007](../../docs/adr/0007-cloud-sql-private-and-stopped-at-night.md)).
+
 ### Health and shutdown
 
 | Endpoint | Depends on the database | Use |
