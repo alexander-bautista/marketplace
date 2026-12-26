@@ -6,6 +6,11 @@ terraform {
       source  = "hashicorp/google"
       version = "~> 8.12"
     }
+    # Generates the database passwords.
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.9"
+    }
   }
 
   # Where the state is kept. The bucket name comes from backend.hcl, which is not in Git.

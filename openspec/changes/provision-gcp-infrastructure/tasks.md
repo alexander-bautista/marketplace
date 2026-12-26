@@ -28,11 +28,11 @@ Tasks marked **(cloud)** change the Google Cloud project. They run only after Al
 
 ### 3. Database, users and schedule
 
-- [ ] 3.1 Write `infra/tests/database.tftest.hcl`: PostgreSQL 18, `ENTERPRISE`, `db-f1-micro`, no public address, encrypted connections only, deletion protection, disk limit, backup window inside the running hours, `order_app` with only `order_writer`, the developer with only `order_reader`, and the two schedules with their time zone and body — verify: `terraform test` **fails** because the resources do not exist
-- [ ] 3.2 Add `database.tf`: instance, `orders` database and `order_migrator`, with its password through write-only arguments into Secret Manager — verify: the instance tests pass
-- [ ] 3.3 Add `database_users.tf`: the script that runs `order-service/db/roles.sql`, then `order_app` with its secret, and the developer's Google account — verify: the user tests pass
-- [ ] 3.4 Add `schedule.tf`: the stop and start jobs and their identity with the custom role — verify: the schedule tests pass
-- [ ] 3.5 Write `docs/adr/0007-cloud-sql-private-and-stopped-at-night.md`, and add to `infra/README.md` how to start, stop and query the database, rotate a password, and the cost table — verify: the links resolve
+- [x] 3.1 Write `infra/tests/database.tftest.hcl`: PostgreSQL 18, `ENTERPRISE`, `db-f1-micro`, no public address, encrypted connections only, deletion protection, disk limit, backup window inside the running hours, `order_app` with only `order_writer`, the developer with only `order_reader`, and the two schedules with their time zone and body — verify: `terraform test` **fails** because the resources do not exist
+- [x] 3.2 Add `database.tf`: instance, `orders` database and `order_migrator`, with its password through write-only arguments into Secret Manager — verify: the instance tests pass
+- [x] 3.3 Add `database_users.tf`: the script that runs `order-service/db/roles.sql`, then `order_app` with its secret, and the developer's Google account — verify: the user tests pass
+- [x] 3.4 Add `schedule.tf`: the stop and start jobs and their identity with the custom role — verify: the schedule tests pass
+- [x] 3.5 Write `docs/adr/0007-cloud-sql-private-and-stopped-at-night.md`, and add to `infra/README.md` how to start, stop and query the database, rotate a password, and the cost table — verify: the links resolve
 - [ ] 3.6 **(cloud)** Apply — verify: the instance has only a private address, no password is in the output of `terraform state pull`, and a second plan reports no changes
 - [ ] 3.7 **(cloud)** Check the permissions: the developer's `SELECT` with `gcloud sql instances execute-sql` works and an `UPDATE` is refused; `order_app` is a member of `order_writer` and not of `cloudsqlsuperuser` — verify: the results are in the PR
 - [ ] 3.8 **(cloud)** Run each scheduled job once by hand: the stop job stops the instance, a plan while it is stopped reports no changes, and the start job starts it again — verify: the roles and users that existed before the stop are there after the start

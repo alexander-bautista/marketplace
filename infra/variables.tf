@@ -8,3 +8,21 @@ variable "region" {
   type        = string
   default     = "us-central1"
 }
+
+variable "developer_email" {
+  description = "Google account that may read the database. Set it in terraform.tfvars, which is not in Git."
+  type        = string
+}
+
+# To rotate a password, increase its version and apply. Any other apply keeps the current password.
+variable "order_migrator_password_version" {
+  description = "Version of the password of order_migrator."
+  type        = number
+  default     = 1
+}
+
+variable "order_app_password_version" {
+  description = "Version of the password of order_app. After a rotation, redeploy the service."
+  type        = number
+  default     = 1
+}
