@@ -178,9 +178,10 @@ All configuration comes from outside the image, through environment variables:
 |---|---|---|
 | `PORT` | `8080` | HTTP port |
 | `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` | none | Database connection. Without the URL, startup fails |
+| `SPRING_FLYWAY_USER`, `SPRING_FLYWAY_PASSWORD` | the datasource user | User for the migrations on startup |
 | `SPRING_FLYWAY_ENABLED` | `true` | `false` skips the migrations. Startup still fails when the schema does not match the JPA entities (`ddl-auto=validate`) |
 
-The `local` profile is for development only. `./mvnw spring-boot:run` activates it, and it starts Postgres from [compose.yaml](../compose.yaml) and connects to it, so no variable is needed. The container does not use it.
+The `local` profile ([config/application-local.properties](../config/application-local.properties)) is for development only and is not packaged. `./mvnw spring-boot:run` activates it, and it starts Postgres from [compose.yaml](../compose.yaml). It connects with the same two [database users](data-model.md#database-users) as production and reads their passwords from `.env`. The container does not use it.
 
 ### Health and shutdown
 

@@ -12,11 +12,11 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * The service-runtime health and probe scenarios when the database becomes unreachable.
@@ -30,8 +30,12 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 class DatabaseDownHealthTest {
 
     @Container
-    @ServiceConnection
-    static final PostgreSQLContainer postgres = new PostgreSQLContainer(TestcontainersConfiguration.POSTGRES_IMAGE);
+    static final OrderPostgresContainer postgres = new OrderPostgresContainer();
+
+    @DynamicPropertySource
+    static void databaseUsers(DynamicPropertyRegistry registry) {
+        postgres.register(registry);
+    }
 
     private final HttpClient httpClient = HttpClient.newHttpClient();
 

@@ -59,6 +59,7 @@
     - *Alternative:* roles created by hand in the console, which nobody can review or repeat.
 15. **Same users in development and tests.** Postgres starts with `order_migrator`, runs `roles.sql` and creates `order_app`, both in `compose.yaml` and in the Testcontainers configuration. Flyway connects as the first (`spring.flyway.user`) and the service as the second. Each has its own password in `.env`.
     - Spring Boot takes one user from a Compose service and gives it to the whole application. The `local` profile therefore turns off that automatic connection and sets both users itself. This needs a known host port: 5432 by default, changed with a variable when two checkouts run at once.
+    - The `local` profile moves to `order-service/config/`, outside `src/`. It now has a database URL and users, and the image must not contain any (`service-runtime` spec).
     - The packaged service keeps its behavior: without `SPRING_FLYWAY_USER`, migrations on startup use the datasource user.
 
 ### Monthly cost
