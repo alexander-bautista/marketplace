@@ -81,7 +81,7 @@ Published prices for `us-central1`, read on 2026-12-22, in USD:
 - [The service does not work from 00:00 to 08:00] → Accepted for a learning environment. Data is kept and the database can be started by hand.
 - [A deployment at night fails because the database is stopped] → `add-continuous-delivery` starts it before the migrations.
 - [Someone starts the database at night and forgets it] → It stops the next midnight; one extra night costs less than 0.10 USD.
-- [A scheduled job fails without anyone noticing] → Cloud Scheduler retries and logs it. An always-on database costs about 9.4 USD per month, still under the budget.
+- [A scheduled job fails without anyone noticing] → Cloud Scheduler retries, and Cloud Logging, turned on for this, keeps the result. An always-on database costs about 9.4 USD per month, still under the budget.
 - [The Data API can be reached from the internet] → It requires a Google identity with permission in the project, which has one member.
 - [`order_migrator` keeps the `cloudsqlsuperuser` role, so it can do more than change tables] → It needs to create roles. Only the script and the migration job use it, never the service.
 - [`order_app` can also write to Flyway's history table, because default privileges cover every table] → Accepted; it cannot change the schema.

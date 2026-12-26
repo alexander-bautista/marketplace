@@ -42,14 +42,14 @@ Tasks marked **(cloud)** change the Google Cloud project. They run only after Al
 
 ### 4. Registry and identities
 
-- [ ] 4.1 Write `infra/tests/identities.tftest.hcl`: the federation condition includes the repository and `refs/heads/main`, the runtime identity can read only the password of `order_app`, and the registry keeps 5 images — verify: `terraform test` **fails** because the resources do not exist
-- [ ] 4.2 Add `registry.tf` and `identities.tf`, and the values the pipeline needs in `outputs.tf` — verify: `terraform test` passes
+- [x] 4.1 Write `infra/tests/identities.tftest.hcl`: the federation condition includes the repository and `refs/heads/main`, the runtime identity can read only the password of `order_app`, and the registry keeps 5 images — verify: `terraform test` **fails** because the resources do not exist
+- [x] 4.2 Add `registry.tf` and `identities.tf`, and the values the pipeline needs in `outputs.tf` — verify: `terraform test` passes
 - [ ] 4.3 **(cloud)** Apply — verify: a second plan reports no changes, an anonymous image download is denied, and the IAM (Identity and Access Management) policies of the secrets give the runtime identity only the password of `order_app`
 - [ ] 4.4 Check the federation with a temporary workflow — verify: a run on another branch is denied. The positive case on `main` is checked by the first run of `add-continuous-delivery`
 
 ### 5. Service docs
 
-- [ ] 5.1 Update `order-service/docs/architecture.md`: where the service will run, its database, its users and its secret, drawn from the code in the branch — verify: every resource in the section exists in `infra/`, and `openspec validate --all --strict` passes
+- [x] 5.1 Update `order-service/docs/architecture.md`: where the service will run, its database, its users and its secret, drawn from the code in the branch — verify: every resource in the section exists in `infra/`, and `openspec validate --all --strict` passes
 
 ## Workflow follow-up
 
