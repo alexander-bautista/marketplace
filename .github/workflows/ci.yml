@@ -1,6 +1,7 @@
 # CI (Continuous Integration): every PR (pull request) to main and every push to main
 # must build, pass all tests (unit, ArchUnit, Testcontainers integration), produce a working container image,
 # and carry valid infrastructure code and OpenSpec artifacts.
+# On main, once everything passes, the tested image is published in Google Cloud.
 name: CI
 
 on:
@@ -12,10 +13,11 @@ on:
 permissions:
   contents: read
 
-# A new push to the same branch cancels the run that is still in progress.
+# In a PR, a new push cancels the run in progress. On main nothing is interrupted, because the run may be changing
+# production: the next run waits, and only the most recent one stays in the queue.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build-and-test:
@@ -51,6 +53,8 @@ jobs:
     name: Build container image
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      image-id: ${{ steps.save.outputs.image-id }}
     steps:
       - uses: actions/checkout@v7
 
@@ -58,7 +62,7 @@ jobs:
       # Buildx with its own builder is what makes the GitHub Actions cache available.
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
-      # Built for the smoke test only: loaded into the local Docker, never pushed to a registry.
+      # Loaded into the local Docker for the smoke test. On main, the same image is then handed to the publish job.
       # mode=max also caches the build stage, where the dependencies are.
       - name: Build image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -72,6 +76,24 @@ jobs:
 
       - name: Smoke test
         run: order-service/scripts/smoke-test-image.sh order-service:ci
+
+      # Each job runs on its own machine, so the image travels as a file of the run.
+      - name: Save the tested image
+        id: save
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          docker save order-service:ci | gzip > order-service.tar.gz
+          echo "image-id=$(docker image inspect --format '{{.Id}}' order-service:ci)" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the tested image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: order-service-image
+          path: order-service.tar.gz
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
 
   infrastructure:
     name: Validate infrastructure
@@ -118,3 +140,57 @@ jobs:
 
       - name: Validate changes and specs
         run: openspec validate --all --strict --no-interactive
+
+  publish-image:
+    name: Publish image
+    needs: [build-and-test, container-image, infrastructure, openspec-validate]
+    # Never from a PR. Google also refuses any branch other than main.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Holds the two secrets below, and only main can use it. They are not passwords: as secrets, GitHub hides them
+    # in the logs, which are public.
+    environment: production
+    permissions:
+      contents: read
+      id-token: write # lets this job prove to Google which repository and branch it runs on
+    env:
+      REGISTRY: us-central1-docker.pkg.dev
+      IMAGE: us-central1-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/marketplace/order-service:${{ github.sha }}
+    steps:
+      - name: Download the tested image
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: order-service-image
+
+      - name: Load it and check that it is the tested one
+        env:
+          TESTED_IMAGE_ID: ${{ needs.container-image.outputs.image-id }}
+        run: |
+          docker load --input order-service.tar.gz
+          image_id="$(docker image inspect --format '{{.Id}}' order-service:ci)"
+          if [[ "$image_id" != "$TESTED_IMAGE_ID" ]]; then
+            echo "::error::The image is $image_id, but the tested one is $TESTED_IMAGE_ID"
+            exit 1
+          fi
+
+      # No stored key: GitHub signs a token and Google answers with credentials that expire.
+      - name: Sign in to Google Cloud
+        id: google
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ secrets.GCP_IDENTITY_PROVIDER }}
+          service_account: github-deployer@${{ secrets.GCP_PROJECT_ID }}.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_lifetime: 600s
+          create_credentials_file: false
+
+      # The tag is the commit, so each image says where it comes from.
+      - name: Publish the image
+        env:
+          ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
+        run: |
+          docker login --username oauth2accesstoken --password-stdin "https://$REGISTRY" <<<"$ACCESS_TOKEN"
+          docker tag order-service:ci "$IMAGE"
+          docker push "$IMAGE"
+          docker logout "https://$REGISTRY"
