@@ -101,7 +101,7 @@ terraform test
    terraform apply change.tfplan
    ```
 
-4. Run `terraform plan` again. It must say `No changes`.
+4. Run `terraform plan` again. It must say `No changes`. The first time Cloud Run is turned on in a project, creating the service can fail with `internal error`, because Google is still preparing its permissions. Wait a minute, plan again and apply.
 5. Merge the PR (pull request).
 
 ## Database
@@ -150,9 +150,10 @@ Published prices for `us-central1`, read on 2026-12-22, in USD per month:
 
 `order-service` runs on Cloud Run, with no instances while nobody uses it and two at most. Terraform owns its configuration and the delivery pipeline owns its version, so an apply never changes the version that is running. Until the first delivery, it shows a sample page from Google.
 
-It is private, because it has no login of its own: only the developer's Google account can call it. This command opens it on your machine while it runs, and adds your identity to each request:
+It is private, because it has no login of its own: only the developer's Google account can call it. This command opens it on your machine while it runs, and adds your identity to each request. It needs one extra component, installed once:
 
 ```bash
+gcloud components install cloud-run-proxy
 gcloud run services proxy order-service --region us-central1 --port 8081
 curl http://localhost:8081/actuator/health   # in another terminal
 ```

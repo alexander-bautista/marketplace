@@ -99,6 +99,9 @@ See proposal.md for why. What shapes the approach:
 
 To go back: `gcloud run services update-traffic` sends the traffic to the previous version at once. After that, new versions get no traffic until `--to-latest` is run, so the usual way is to revert the commit in `main`.
 
-## Open Questions
+## Findings from the first apply
 
-- Whether `roles/run.developer` on the job is enough to wait for its execution, or reading executions needs a permission on the project. It is checked in PR 1 and does not change the approach.
+Checked on 2026-12-26, acting as `github-deployer`:
+
+- `roles/run.developer` on the job is enough to run it and wait for its result.
+- On the service, it is enough to change the image and the label together, but listing versions is denied (`run.revisions.list`). PR 3 must check that `needs-delivery.sh` can read the label of the running version with this identity, and add only the read permission it is missing.
