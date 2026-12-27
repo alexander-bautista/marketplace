@@ -60,15 +60,27 @@ expect_up() {
   fail "$1: $path was not UP on port $port after $STARTUP_TIMEOUT_SECONDS s" "$name"
 }
 
-# expect_startup_failure <name>: waits until the container exits by itself with a non-zero status
-expect_startup_failure() {
+# wait_for_exit <name>: waits until the container exits by itself
+wait_for_exit() {
   local name="$RUN_ID-$1" deadline=$((SECONDS + STARTUP_TIMEOUT_SECONDS))
   while is_running "$name"; do
-    ((SECONDS < deadline)) || fail "$1 is still running, but its startup should fail" "$name"
+    ((SECONDS < deadline)) || fail "$1 is still running, but it should have exited" "$name"
     sleep 1
   done
-  [[ "$(docker inspect --format '{{.State.ExitCode}}' "$name")" != "0" ]] ||
-    fail "$1 exited with status 0, but its startup should fail" "$name"
+}
+
+# expect_startup_failure <name>: waits until the container exits by itself with a non-zero status
+expect_startup_failure() {
+  wait_for_exit "$1"
+  [[ "$(docker inspect --format '{{.State.ExitCode}}' "$RUN_ID-$1")" != "0" ]] ||
+    fail "$1 exited with status 0, but its startup should fail" "$RUN_ID-$1"
+}
+
+# expect_success <name>: waits until the container exits by itself with status 0
+expect_success() {
+  wait_for_exit "$1"
+  [[ "$(docker inspect --format '{{.State.ExitCode}}' "$RUN_ID-$1")" == "0" ]] ||
+    fail "$1 exited with an error" "$RUN_ID-$1"
 }
 
 # expect_log <name> <extended regex>
@@ -120,14 +132,20 @@ until docker exec "$POSTGRES" pg_isready --quiet --host 127.0.0.1 --username "$D
   sleep 1
 done
 query orders 'CREATE DATABASE orders_empty' >/dev/null
+query orders 'CREATE DATABASE orders_job' >/dev/null
 
 HISTORY='SELECT installed_rank, version, checksum, installed_on, success FROM flyway_schema_history ORDER BY 1'
 
-# These three do not depend on each other, so they start together to keep the run short.
+# How the migration job runs the image: no web server, so it migrates and exits.
+MIGRATE_AND_EXIT=(--env SPRING_MAIN_WEB_APPLICATION_TYPE=none)
+
+# These do not depend on each other, so they start together to keep the run short.
 start_service default orders --publish 127.0.0.1::8080
 start_service flyway-off-empty orders_empty --env SPRING_FLYWAY_ENABLED=false
 CONTAINERS+=("$RUN_ID-no-datasource")
 docker run --detach --name "$RUN_ID-no-datasource" "$IMAGE" >/dev/null
+start_service job-first orders_job "${MIGRATE_AND_EXIT[@]}"
+start_service job-refused orders_job "${MIGRATE_AND_EXIT[@]}" --env SPRING_DATASOURCE_PASSWORD=wrong
 
 expect_up default 8080 /actuator/health
 pass "listens on 8080 when PORT is not set"
@@ -163,5 +181,22 @@ pass "Flyway off on an empty database: startup fails, no table created"
 expect_startup_failure no-datasource
 expect_log no-datasource "Failed to configure a DataSource"
 pass "missing datasource URL: startup fails and names the datasource"
+
+expect_success job-first
+job_history="$(query orders_job "$HISTORY")"
+[[ -n "$job_history" ]] || fail "the job applied no migration" "$RUN_ID-job-first"
+if docker logs "$RUN_ID-job-first" 2>&1 | grep --quiet 'Tomcat'; then
+  fail "the job started a web server" "$RUN_ID-job-first"
+fi
+pass "migrate and exit: migrates an empty database and exits with status 0"
+
+expect_startup_failure job-refused
+expect_log job-refused 'password authentication failed'
+pass "migrate and exit: refused credentials exit with an error that names the cause"
+
+start_service job-again orders_job "${MIGRATE_AND_EXIT[@]}"
+expect_success job-again
+[[ "$(query orders_job "$HISTORY")" == "$job_history" ]] || fail "the second job changed the migration history"
+pass "migrate and exit: nothing to apply, history unchanged"
 
 echo "All image checks passed for $IMAGE"

@@ -82,7 +82,7 @@ docker build -t order-service:dev .
 scripts/smoke-test-image.sh order-service:dev
 ```
 
-The smoke test needs Docker and `curl`. It starts its own Postgres, checks the image (user, contents, port, probes, migrations, missing configuration and shutdown) and removes its containers at the end. It does not touch the local data.
+The smoke test needs Docker and `curl`. It starts its own Postgres, checks the image (user, contents, port, probes, migrations, migrate and exit, missing configuration and shutdown) and removes its containers at the end. It does not touch the local data.
 
 | Variable | Required | Meaning |
 |---|---|---|
@@ -92,3 +92,6 @@ The smoke test needs Docker and `curl`. It starts its own Postgres, checks the i
 | `PORT` | No | HTTP port, 8080 by default |
 | `SPRING_FLYWAY_USER`, `SPRING_FLYWAY_PASSWORD` | No | User for the migrations on startup; without them, the datasource user |
 | `SPRING_FLYWAY_ENABLED` | No | `false` turns off migrations on startup; on by default |
+| `SPRING_MAIN_WEB_APPLICATION_TYPE` | No | `none` applies the migrations and exits, without opening a port. The status is 0 only if the schema is up to date |
+
+After every merge to `main`, once all the checks pass, CI (Continuous Integration) publishes the same image it tested in the private registry of Google Cloud, with the commit as its tag. It is not deployed yet.
