@@ -75,6 +75,8 @@ Mermaid does not allow commas inside a type, so `NUMERIC(19_4)` stands for `NUME
 | `order_app` (the service) | `order_writer` | Read and write | None |
 | Developers, in the cloud only | `order_reader` | Read | None |
 
+In production, the job `order-service-migrations` runs the migrations before each deployment, and the service never does ([ADR 0008](../../docs/adr/0008-continuous-delivery-to-cloud-run.md)). Each migration must also work with the previous version of the service.
+
 A new table gets these permissions by itself when a migration run by `order_migrator` creates it. Sequences do not: a migration that adds one must also grant its use to `order_writer`.
 
 ## Domain to columns

@@ -148,7 +148,7 @@ Published prices for `us-central1`, read on 2026-12-22, in USD per month:
 
 ## Service
 
-`order-service` runs on Cloud Run, with no instances while nobody uses it and two at most. Terraform owns its configuration and the delivery pipeline owns its version, so an apply never changes the version that is running. Until the first delivery, it shows a sample page from Google.
+`order-service` runs on Cloud Run, with no instances while nobody uses it and two at most. Terraform owns its configuration and the delivery pipeline owns its version, so an apply never changes the version that is running. In a new project it shows a sample page from Google until the first delivery. Do not merge to `main` while an apply is running.
 
 It is private, because it has no login of its own: only the developer's Google account can call it. This command opens it on your machine while it runs, and adds your identity to each request. It needs one extra component, installed once:
 

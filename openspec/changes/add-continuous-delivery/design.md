@@ -33,7 +33,7 @@ See proposal.md for why. What shapes the approach:
 
 3. **Build once.** The job that builds and tests the image saves it as a file of the run, kept for one day. The delivery loads that file, pushes it with the commit as its tag, and deploys it by digest, the fingerprint of its content.
 
-4. **Compare with what is running.** `scripts/delivery/needs-delivery.sh` reads the `commit` label of the version that is ready in production and compares `order-service/` with it, leaving out `docs/` and Markdown files. If there is no label, it delivers. Reading the version that is *ready* matters: a failed delivery does not count as delivered.
+4. **Compare with what is running.** `scripts/delivery/needs-delivery.sh` reads the `commit` label of the last version, if it became ready, and compares `order-service/` with it, leaving out `docs/` and Markdown files. If there is no label, or that version never became ready, it delivers. That is how a failed delivery stays pending.
 
 5. **Steps of a delivery**, in this order:
 
@@ -97,11 +97,11 @@ See proposal.md for why. What shapes the approach:
 2. PR 2 publishes the image after a merge. It proves that `main` gets credentials, which is still unchecked.
 3. PR 3 adds the remaining steps. Its own merge is the first real delivery.
 
-To go back: `gcloud run services update-traffic` sends the traffic to the previous version at once. After that, new versions get no traffic until `--to-latest` is run, so the usual way is to revert the commit in `main`.
+To go back: `gcloud run services update-traffic` sends the traffic to the previous version at once. A merge that does not change the service leaves it there. The next delivery sends the traffic to its new version, once it is ready. Terraform ignores the traffic, so an apply does not undo the return.
 
 ## Findings from the first apply
 
 Checked on 2026-12-26, acting as `github-deployer`:
 
 - `roles/run.developer` on the job is enough to run it and wait for its result.
-- On the service, it is enough to change the image and the label together, but listing versions is denied (`run.revisions.list`). PR 3 must check that `needs-delivery.sh` can read the label of the running version with this identity, and add only the read permission it is missing.
+- On the service, it is enough to change the image and the label together. Listing versions is denied (`run.revisions.list`), but it is not needed: the service itself says which version is the last one, whether it became ready, and its label. So the pipeline gets no other permission.
