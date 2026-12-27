@@ -1,7 +1,7 @@
 # order-service on Cloud Run, and the job that migrates its database.
 #
 # Terraform owns the configuration below. The delivery pipeline owns the version: it changes only the image and the
-# label with its commit, and "ignore_changes" keeps Terraform from undoing that. The images written here are Google's
+# label with its commit, and "ignore_changes" keeps Terraform from undoing that, or a manual return to an earlier version. The images written here are Google's
 # samples: they are used only until the first delivery.
 
 locals {
@@ -127,6 +127,7 @@ resource "google_cloud_run_v2_service" "order_service" {
       client_version,
       template[0].labels,
       template[0].containers[0].image,
+      traffic,
     ]
   }
 

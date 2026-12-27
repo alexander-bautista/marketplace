@@ -94,4 +94,36 @@ The smoke test needs Docker and `curl`. It starts its own Postgres, checks the i
 | `SPRING_FLYWAY_ENABLED` | No | `false` turns off migrations on startup; on by default |
 | `SPRING_MAIN_WEB_APPLICATION_TYPE` | No | `none` applies the migrations and exits, without opening a port. The status is 0 only if the schema is up to date |
 
-After every merge to `main`, once all the checks pass, CI (Continuous Integration) publishes the same image it tested in the private registry of Google Cloud, with the commit as its tag. It is not deployed yet.
+## Production
+
+The service runs on Cloud Run, and it is private. [infra/README.md](../infra/README.md#service) explains how to call it.
+
+### What happens after a merge
+
+Every merge to `main` that changes this folder, apart from its documentation, is delivered by the job "Deliver" of CI (Continuous Integration), once all the checks pass ([ADR 0008](../docs/adr/0008-continuous-delivery-to-cloud-run.md)):
+
+1. Publish the tested image in the registry, with the commit as its tag.
+2. Start the database if it is stopped. This can take 12 minutes.
+3. Run the migrations.
+4. Deploy. The new version gets traffic only when it is ready.
+
+If a step fails, the version that was running keeps serving. Fix it in another PR (pull request), or run the failed job again from GitHub. Any later merge also delivers what is pending.
+
+### Migrations
+
+**A migration must also work with the version that is already running**, because that version uses the new schema until the deployment ends, and stays if it fails. To rename a column, for example: add the new one and write both; in a later PR, remove the old one.
+
+To see why a migration failed:
+
+```bash
+gcloud logging read 'resource.type="cloud_run_job"' --freshness=1h --order=asc --format="value(textPayload)"
+```
+
+### Return to an earlier version
+
+```bash
+gcloud run revisions list --service=order-service --region=us-central1
+gcloud run services update-traffic order-service --region=us-central1 --to-revisions=<revision>=100
+```
+
+The change is immediate and does not undo migrations. The next delivery sends the traffic to its new version again, so revert or fix the defect in `main`.

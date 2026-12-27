@@ -185,7 +185,8 @@ pass "missing datasource URL: startup fails and names the datasource"
 expect_success job-first
 job_history="$(query orders_job "$HISTORY")"
 [[ -n "$job_history" ]] || fail "the job applied no migration" "$RUN_ID-job-first"
-if docker logs "$RUN_ID-job-first" 2>&1 | grep --quiet 'Tomcat'; then
+job_log="$(docker logs "$RUN_ID-job-first" 2>&1)"
+if grep --quiet 'Tomcat' <<<"$job_log"; then
   fail "the job started a web server" "$RUN_ID-job-first"
 fi
 pass "migrate and exit: migrates an empty database and exits with status 0"

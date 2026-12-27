@@ -20,20 +20,19 @@ Tasks marked **(cloud)** change the Google Cloud project, and tasks marked **(gi
 ### 2. Image
 
 - [x] 2.1 Add "migrate and exit" to `order-service/scripts/smoke-test-image.sh`: empty database, nothing to apply and refused credentials — verify: the new checks pass with the current image, and **fail** when the variable that turns off HTTP is removed
-- [ ] 2.2 Change `ci.yml` so that runs on `main` are never cancelled and the tested image is saved as a file of the run — verify: a second push to a PR still cancels the first run, and after the merge the run on `main` has the file
+- [x] 2.2 Change `ci.yml` so that runs on `main` are never cancelled and the tested image is saved as a file of the run — verify: a second push to a PR still cancels the first run, and after the merge the run on `main` has the file
 - [x] 2.3 **(github)** Create the environment `production`, limited to `main`, with its two secrets — verify: `gh api` shows the branch limit and the names of the secrets
-- [ ] 2.4 Add the job "Publish image" to `ci.yml`, only on a push to `main`: get credentials, load the image and push it with the commit as its tag — verify: on the PR the job appears as skipped
-- [ ] 2.5 After the merge, check the first publication — verify: the image is in the registry with the digest of the tested one, an anonymous download is denied, and the log does not show the project id
+- [x] 2.4 Add the job "Publish image" to `ci.yml`, only on a push to `main`: get credentials, load the image and push it with the commit as its tag — verify: on the PR the job appears as skipped
+- [x] 2.5 After the merge, check the first publication — verify: the image is in the registry with the digest of the tested one, an anonymous download is denied, and the log does not show the project id
 
 ## PR 3: Migrate and deploy
 
 ### 3. Delivery
 
-- [ ] 3.0 **(cloud)** Give `github-deployer` the read permission on versions it needs to see the running commit (see the findings in design.md) — verify: acting as that identity, the label can be read, and a new plan reports no changes
-- [ ] 3.1 Write `scripts/delivery/test.sh` with a fake `gcloud`: only documentation changed, service changed, nothing deployed yet, database running, stopped, and one that never starts — verify: it **fails** because the scripts do not exist
-- [ ] 3.2 Add `needs-delivery.sh` and `start-database.sh`, and run their tests in CI — verify: the tests pass on the PR
-- [ ] 3.3 Complete the job, now "Deliver": skip when the commit is not the head of `main` or there is nothing to deliver, start the database, run the migration job and update the service with the commit as a label — verify: the job is skipped on the PR and the order of the steps is the one in design.md
-- [ ] 3.4 Write `docs/adr/0008-continuous-delivery-to-cloud-run.md`, and update `order-service/README.md` (what happens after a merge, the rule for migrations, how to go back), `order-service/docs/data-model.md` (who runs the migrations) and `order-service/docs/architecture.md` (the steps of a delivery) — verify: the links resolve and `openspec validate --all --strict` passes
+- [x] 3.1 Write `scripts/delivery/test.sh` with a fake `gcloud`: only documentation changed, service changed, nothing deployed yet, database running, stopped, and one that never starts — verify: it **fails** because the scripts do not exist
+- [x] 3.2 Add `needs-delivery.sh` and `start-database.sh`, and run their tests in CI — verify: the tests pass on the PR
+- [x] 3.3 Complete the job, now "Deliver": skip when the commit is not the head of `main` or there is nothing to deliver, start the database, run the migration job and update the service with the commit as a label — verify: the job is skipped on the PR and the order of the steps is the one in design.md
+- [x] 3.4 Write `docs/adr/0008-continuous-delivery-to-cloud-run.md`, and update `order-service/README.md` (what happens after a merge, the rule for migrations, how to go back), `order-service/docs/data-model.md` (who runs the migrations) and `order-service/docs/architecture.md` (the steps of a delivery) — verify: the links resolve and `openspec validate --all --strict` passes
 - [ ] 3.5 After the merge, check the first delivery — verify: the migration history has version 1, an order created through the API is in the database, the image has the digest of the tested one, a new Terraform plan reports no changes, and the log shows no private values
 - [ ] 3.6 **(cloud)** Check the failures and the way back: a version that does not become ready leaves the previous one serving, and the documented command returns to an earlier version — verify: the results are in the closing PR
 

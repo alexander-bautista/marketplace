@@ -1,7 +1,7 @@
 # CI (Continuous Integration): every PR (pull request) to main and every push to main
 # must build, pass all tests (unit, ArchUnit, Testcontainers integration), produce a working container image,
 # and carry valid infrastructure code and OpenSpec artifacts.
-# On main, once everything passes, the tested image is published in Google Cloud.
+# On main, once everything passes, the tested image is delivered to production (ADR 0008).
 name: CI
 
 on:
@@ -62,7 +62,7 @@ jobs:
       # Buildx with its own builder is what makes the GitHub Actions cache available.
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
-      # Loaded into the local Docker for the smoke test. On main, the same image is then handed to the publish job.
+      # Loaded into the local Docker for the smoke test. On main, the same image is then handed to the delivery job.
       # mode=max also caches the build stage, where the dependencies are.
       - name: Build image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -123,6 +123,11 @@ jobs:
       - name: Test
         run: terraform test
 
+      # The two decisions of the delivery job below, with a fake gcloud.
+      - name: Test the delivery scripts
+        working-directory: .
+        run: scripts/delivery/test.sh
+
   openspec-validate:
     name: Validate OpenSpec
     runs-on: ubuntu-latest
@@ -141,13 +146,13 @@ jobs:
       - name: Validate changes and specs
         run: openspec validate --all --strict --no-interactive
 
-  publish-image:
-    name: Publish image
+  deliver:
+    name: Deliver
     needs: [build-and-test, container-image, infrastructure, openspec-validate]
     # Never from a PR. Google also refuses any branch other than main.
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 45 # starting the database can take 20 and the migrations 10
     # Holds the two secrets below, and only main can use it. They are not passwords: as secrets, GitHub hides them
     # in the logs, which are public.
     environment: production
@@ -157,22 +162,22 @@ jobs:
     env:
       REGISTRY: us-central1-docker.pkg.dev
       IMAGE: us-central1-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/marketplace/order-service:${{ github.sha }}
+      CLOUDSDK_CORE_PROJECT: ${{ secrets.GCP_PROJECT_ID }}
+      CLOUDSDK_CORE_DISABLE_PROMPTS: '1'
+      CLOUDSDK_RUN_REGION: us-central1
     steps:
-      - name: Download the tested image
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      # The whole history, to compare with the version that is running.
+      - uses: actions/checkout@v7
         with:
-          name: order-service-image
+          fetch-depth: 0
 
-      - name: Load it and check that it is the tested one
+      # The address of the service, which gcloud prints, contains the number of the project.
+      - name: Hide the project number in the logs
         env:
-          TESTED_IMAGE_ID: ${{ needs.container-image.outputs.image-id }}
+          PROVIDER: ${{ secrets.GCP_IDENTITY_PROVIDER }}
         run: |
-          docker load --input order-service.tar.gz
-          image_id="$(docker image inspect --format '{{.Id}}' order-service:ci)"
-          if [[ "$image_id" != "$TESTED_IMAGE_ID" ]]; then
-            echo "::error::The image is $image_id, but the tested one is $TESTED_IMAGE_ID"
-            exit 1
-          fi
+          number="${PROVIDER#projects/}"
+          echo "::add-mask::${number%%/*}"
 
       # No stored key: GitHub signs a token and Google answers with credentials that expire.
       - name: Sign in to Google Cloud
@@ -183,10 +188,34 @@ jobs:
           service_account: github-deployer@${{ secrets.GCP_PROJECT_ID }}.iam.gserviceaccount.com
           token_format: access_token
           access_token_lifetime: 600s
-          create_credentials_file: false
 
-      # The tag is the commit, so each image says where it comes from.
+      - name: Is there something to deliver?
+        id: decision
+        run: |
+          needed="$(scripts/delivery/needs-delivery.sh "$GITHUB_SHA")"
+          echo "needed=$needed" >> "$GITHUB_OUTPUT"
+
+      - name: Download the tested image
+        if: steps.decision.outputs.needed == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: order-service-image
+
+      - name: Load it and check that it is the tested one
+        if: steps.decision.outputs.needed == 'true'
+        env:
+          TESTED_IMAGE_ID: ${{ needs.container-image.outputs.image-id }}
+        run: |
+          docker load --input order-service.tar.gz
+          image_id="$(docker image inspect --format '{{.Id}}' order-service:ci)"
+          if [[ "$image_id" != "$TESTED_IMAGE_ID" ]]; then
+            echo "::error::The image is $image_id, but the tested one is $TESTED_IMAGE_ID"
+            exit 1
+          fi
+
+      # The tag is the commit. The next steps use the digest, the fingerprint of the content: a tag can be moved.
       - name: Publish the image
+        if: steps.decision.outputs.needed == 'true'
         env:
           ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
         run: |
@@ -194,3 +223,24 @@ jobs:
           docker tag order-service:ci "$IMAGE"
           docker push "$IMAGE"
           docker logout "https://$REGISTRY"
+          digests="$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$IMAGE")"
+          echo "IMAGE_DIGEST=$(grep --max-count=1 "^${IMAGE%:*}@sha256:" <<<"$digests")" >> "$GITHUB_ENV"
+
+      - name: Start the database if it is stopped
+        if: steps.decision.outputs.needed == 'true'
+        run: scripts/delivery/start-database.sh
+
+      # If this fails, the new version is not deployed and the previous one keeps serving.
+      - name: Migrate the database
+        if: steps.decision.outputs.needed == 'true'
+        run: |
+          gcloud run jobs update order-service-migrations --image="$IMAGE_DIGEST"
+          gcloud run jobs execute order-service-migrations --wait
+
+      # The new version gets traffic only once it is ready. The label is how the next run knows what is deployed.
+      # The second command matters after a manual return to an earlier version, which fixes the traffic to it.
+      - name: Deploy the service
+        if: steps.decision.outputs.needed == 'true'
+        run: |
+          gcloud run services update order-service --image="$IMAGE_DIGEST" --update-labels="commit=$GITHUB_SHA"
+          gcloud run services update-traffic order-service --to-latest
