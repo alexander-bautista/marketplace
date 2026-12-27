@@ -29,6 +29,15 @@ override_resource {
 }
 
 override_resource {
+  target = google_service_account.order_service_migrator
+  values = {
+    name   = "projects/test-project/serviceAccounts/order-service-migrator@test-project.iam.gserviceaccount.com"
+    email  = "order-service-migrator@test-project.iam.gserviceaccount.com"
+    member = "serviceAccount:order-service-migrator@test-project.iam.gserviceaccount.com"
+  }
+}
+
+override_resource {
   target = google_service_account.github_deployer
   values = {
     name   = "projects/test-project/serviceAccounts/github-deployer@test-project.iam.gserviceaccount.com"

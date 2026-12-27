@@ -37,7 +37,8 @@ When reading a plan, look first at its last line, `Plan: 3 to add, 0 to change, 
 | `database_users.tf` | Database users, their roles and their passwords |
 | `schedule.tf` | Nightly stop and morning start |
 | `registry.tf` | Private store for the container images |
-| `identities.tf` | What the service and GitHub Actions may do |
+| `service.tf` | `order-service` on Cloud Run, and the job that migrates its database |
+| `identities.tf` | What the service, the migrations and GitHub Actions may do, and who can call the service |
 | `outputs.tf` | Values the delivery pipeline needs: `terraform output` shows them |
 | `tests/` | Tests with a fake provider |
 | `scripts/create-state-bucket.sh` | Creates the state bucket, once |
@@ -100,7 +101,7 @@ terraform test
    terraform apply change.tfplan
    ```
 
-4. Run `terraform plan` again. It must say `No changes`.
+4. Run `terraform plan` again. It must say `No changes`. The first time Cloud Run is turned on in a project, creating the service can fail with `internal error`, because Google is still preparing its permissions. Wait a minute, plan again and apply.
 5. Merge the PR (pull request).
 
 ## Database
@@ -138,18 +139,32 @@ Published prices for `us-central1`, read on 2026-12-22, in USD per month:
 | Database instance | 16 h a day, about 487 h at 0.0105 | 5.11 |
 | Database disk | 10 GB at 0.17, also while stopped | 1.70 |
 | Backups | about 0.08 per GB used | under 1 |
+| Cloud Run | no instances without traffic; expected to stay in the free tier | 0 |
 | Cloud Scheduler | 2 jobs, 3 free per billing account | 0 |
 | Artifact Registry | 0.5 GB free, then about 0.10 per GB | under 0.10 |
 | Cloud Logging | 50 GiB free per project | 0 |
 | Secret Manager and state bucket | a few operations and kilobytes | cents |
 | **Total** | | **about 7 to 8** |
 
+## Service
+
+`order-service` runs on Cloud Run, with no instances while nobody uses it and two at most. Terraform owns its configuration and the delivery pipeline owns its version, so an apply never changes the version that is running. Until the first delivery, it shows a sample page from Google.
+
+It is private, because it has no login of its own: only the developer's Google account can call it. This command opens it on your machine while it runs, and adds your identity to each request. It needs one extra component, installed once:
+
+```bash
+gcloud components install cloud-run-proxy
+gcloud run services proxy order-service --region us-central1 --port 8081
+curl http://localhost:8081/actuator/health   # in another terminal
+```
+
 ## Identities
 
 | Identity | Used by | May do |
 |---|---|---|
 | `order-service-runtime` | The service on Cloud Run | Read the password of `order_app` |
-| `github-deployer` | GitHub Actions, only from `main` of this repository | Upload images |
+| `order-service-migrator` | The migration job | Read the password of `order_migrator` |
+| `github-deployer` | GitHub Actions, only from `main` of this repository | Upload images, update the service and its job, run the scheduled jobs and read the database instance |
 | `database-scheduler` | The nightly stop and morning start | Read and update Cloud SQL instances |
 
 GitHub has no stored key. It proves which repository and branch a workflow runs on, and Google answers with credentials that expire (Workload Identity Federation).

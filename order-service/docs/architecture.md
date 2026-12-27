@@ -185,22 +185,29 @@ The `local` profile ([config/application-local.properties](../config/application
 
 ### Google Cloud
 
-[infra/](../../infra/README.md) creates everything in this diagram except Cloud Run, which comes with the delivery pipeline.
+[infra/](../../infra/README.md) creates everything in this diagram.
 
 ```mermaid
 flowchart LR
     github["GitHub Actions<br/>(main only)"] -- "uploads images as<br/>github-deployer" --> registry["Artifact Registry<br/>marketplace"]
     subgraph vpc["Private network: marketplace"]
-        run["Cloud Run: order-service<br/>(not deployed yet)<br/>runs as order-service-runtime"]
+        run["Cloud Run: order-service<br/>0 to 2 instances<br/>runs as order-service-runtime"]
+        job["Cloud Run job: order-service-migrations<br/>runs as order-service-migrator"]
         db[("Cloud SQL: PostgreSQL 18<br/>database orders")]
     end
+    developer["Developer"] -- "HTTPS, with a<br/>Google account" --> run
     registry -.-> run
-    secret["Secret Manager<br/>order-app-db-password"] -.-> run
+    registry -.-> job
+    appSecret["Secret Manager<br/>order-app-db-password"] --> run
+    migratorSecret["Secret Manager<br/>order-migrator-db-password"] --> job
     run -. "user order_app,<br/>encrypted" .-> db
+    job -. "user order_migrator,<br/>encrypted" .-> db
     scheduler["Cloud Scheduler"] -- "stops at 00:00,<br/>starts at 08:00" --> db
 ```
 
-Dotted lines start working with the first deployment. The database has no public address, and from 00:00 until about 08:10 (Bogotá) it does not answer, so readiness is `DOWN` ([ADR 0007](../../docs/adr/0007-cloud-sql-private-and-stopped-at-night.md)).
+Dotted lines start working with the first delivery; until then, the service and the job run sample images from Google. The service is private: Cloud Run refuses callers without permission before the request reaches it. The service never migrates; the job does, with the same image and `SPRING_MAIN_WEB_APPLICATION_TYPE=none`.
+
+The database has no public address, and from 00:00 until about 08:12 (Bogotá) it does not answer, so readiness is `DOWN` and no new instance can start ([ADR 0007](../../docs/adr/0007-cloud-sql-private-and-stopped-at-night.md)).
 
 ### Health and shutdown
 

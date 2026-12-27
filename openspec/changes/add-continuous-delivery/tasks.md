@@ -8,12 +8,12 @@ Tasks marked **(cloud)** change the Google Cloud project, and tasks marked **(gi
 
 ### 1. Infrastructure
 
-- [ ] 1.1 Write `infra/tests/service.tftest.hcl`: no public access, from 0 to 2 instances, pool of 5, Flyway off in the service, the three health checks, private network, passwords only from Secret Manager, a different identity and user for the job, no retries, and the exact permissions of the pipeline — verify: `terraform test` **fails** because the resources do not exist
-- [ ] 1.2 Add `infra/service.tf` with the service and the migration job, and the Cloud Run API in `apis.tf` — verify: their tests pass, and a public service or a password as a plain value makes a test fail
-- [ ] 1.3 Add to `infra/identities.tf` the identity `order-service-migrator`, the reader of its secret, the permissions of `github-deployer` and the developer's access to the service — verify: all the infrastructure tests pass
-- [ ] 1.4 Update `infra/README.md` (files, identities, cost, how to call the private service) and the "Google Cloud" section of `order-service/docs/architecture.md` — verify: every command runs as written and every resource in the diagram exists in `infra/`
-- [ ] 1.5 **(cloud)** Apply — verify: a second plan reports no changes, an anonymous request gets `403`, the developer reaches the sample page, and each identity reads only its own password
-- [ ] 1.6 **(cloud)** Check the permissions of `github-deployer`: it can run the job and wait for it, and cannot change the database instance or who can call the service — verify: the results are in the PR
+- [x] 1.1 Write `infra/tests/service.tftest.hcl`: no public access, from 0 to 2 instances, pool of 5, Flyway off in the service, the three health checks, private network, passwords only from Secret Manager, a different identity and user for the job, no retries, and the exact permissions of the pipeline — verify: `terraform test` **fails** because the resources do not exist
+- [x] 1.2 Add `infra/service.tf` with the service and the migration job, and the Cloud Run API in `apis.tf` — verify: their tests pass, and a public service or a password as a plain value makes a test fail
+- [x] 1.3 Add to `infra/identities.tf` the identity `order-service-migrator`, the reader of its secret, the permissions of `github-deployer` and the developer's access to the service — verify: all the infrastructure tests pass
+- [x] 1.4 Update `infra/README.md` (files, identities, cost, how to call the private service) and the "Google Cloud" section of `order-service/docs/architecture.md` — verify: every command runs as written and every resource in the diagram exists in `infra/`
+- [x] 1.5 **(cloud)** Apply — verify: a second plan reports no changes, an anonymous request gets `403`, the developer reaches the sample page, and each identity reads only its own password
+- [x] 1.6 **(cloud)** Check the permissions of `github-deployer`: it can run the job and wait for it, and cannot change the database instance or who can call the service — verify: the results are in the PR
 
 ## PR 2: Publish the tested image
 
@@ -29,6 +29,7 @@ Tasks marked **(cloud)** change the Google Cloud project, and tasks marked **(gi
 
 ### 3. Delivery
 
+- [ ] 3.0 **(cloud)** Give `github-deployer` the read permission on versions it needs to see the running commit (see the findings in design.md) — verify: acting as that identity, the label can be read, and a new plan reports no changes
 - [ ] 3.1 Write `scripts/delivery/test.sh` with a fake `gcloud`: only documentation changed, service changed, nothing deployed yet, database running, stopped, and one that never starts — verify: it **fails** because the scripts do not exist
 - [ ] 3.2 Add `needs-delivery.sh` and `start-database.sh`, and run their tests in CI — verify: the tests pass on the PR
 - [ ] 3.3 Complete `deliver.yml`: skip when the commit is not the head of `main` or there is nothing to deliver, start the database, run the migration job and update the service with the commit as a label — verify: the job is skipped on the PR and the order of the steps is the one in design.md
