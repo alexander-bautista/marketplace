@@ -26,7 +26,7 @@ The database, the image registry and the identities exist in Google Cloud, but `
 
 ## Impact
 
-- `.github/workflows/`: a delivery workflow, and CI runs on `main` are no longer cancelled halfway by the next merge.
+- `.github/workflows/ci.yml`: a delivery job, and CI runs on `main` are no longer cancelled halfway by the next merge.
 - `infra/`: Cloud Run service, migration job, one identity, permissions, and their tests.
 - `scripts/delivery/`: the two decisions of the pipeline that are worth testing: whether there is something to deliver, and starting the database.
 - `order-service/`: a new check in `scripts/smoke-test-image.sh`, README and `docs/architecture.md`. No Java code changes.

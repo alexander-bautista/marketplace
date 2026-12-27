@@ -26,10 +26,10 @@ See proposal.md for why. What shapes the approach:
    - Terraform creates the service and the job with Google's public sample images, `hello` and `job` in `us-docker.pkg.dev/cloudrun/container`, so an empty project can still be created in one apply. The first delivery replaces them. `hello` answers `200` on every path, health checks included (checked locally), and `job` exits by itself.
    - *Alternatives:* the pipeline runs Terraform (it would need permission over everything), or `gcloud run deploy` with all the options (the configuration would have no plan and no tests).
 
-2. **The delivery is the last job of the CI workflow**, in its own file, `deliver.yml`, that `ci.yml` calls on a push to `main` once all the checks pass.
+2. **The delivery is the last job of the CI workflow**, in `ci.yml`. It runs only on a push to `main`, once all the checks pass.
    - PRs still cancel their older runs. On `main` nothing is cancelled: the next run waits, and GitHub keeps only the most recent one waiting.
    - A run whose commit is no longer the head of `main` skips the delivery, so running an old one again never deploys old code.
-   - *Alternative:* a workflow that starts when CI finishes (`workflow_run`). It always runs with the permissions of `main`, even when a PR from a stranger's copy started it, so one missing condition would be a security hole.
+   - *Alternatives:* its own file, called from `ci.yml`: the secrets of the environment only reach a called workflow if it receives all the others too. Or a workflow that starts when CI finishes (`workflow_run`). It always runs with the permissions of `main`, even when a PR from a stranger's copy started it, so one missing condition would be a security hole.
 
 3. **Build once.** The job that builds and tests the image saves it as a file of the run, kept for one day. The delivery loads that file, pushes it with the commit as its tag, and deploys it by digest, the fingerprint of its content.
 
