@@ -126,4 +126,4 @@ gcloud run revisions list --service=order-service --region=us-central1
 gcloud run services update-traffic order-service --region=us-central1 --to-revisions=<revision>=100
 ```
 
-The change is immediate and does not undo migrations. The next delivery sends the traffic to its new version again, so revert or fix the defect in `main`.
+It takes about half a minute and does not undo migrations. The next delivery sends the traffic to its new version again, so revert or fix the defect in `main`.

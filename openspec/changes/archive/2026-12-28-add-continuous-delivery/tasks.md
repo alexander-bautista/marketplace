@@ -33,8 +33,8 @@ Tasks marked **(cloud)** change the Google Cloud project, and tasks marked **(gi
 - [x] 3.2 Add `needs-delivery.sh` and `start-database.sh`, and run their tests in CI — verify: the tests pass on the PR
 - [x] 3.3 Complete the job, now "Deliver": skip when the commit is not the head of `main` or there is nothing to deliver, start the database, run the migration job and update the service with the commit as a label — verify: the job is skipped on the PR and the order of the steps is the one in design.md
 - [x] 3.4 Write `docs/adr/0008-continuous-delivery-to-cloud-run.md`, and update `order-service/README.md` (what happens after a merge, the rule for migrations, how to go back), `order-service/docs/data-model.md` (who runs the migrations) and `order-service/docs/architecture.md` (the steps of a delivery) — verify: the links resolve and `openspec validate --all --strict` passes
-- [ ] 3.5 After the merge, check the first delivery — verify: the migration history has version 1, an order created through the API is in the database, the image has the digest of the tested one, a new Terraform plan reports no changes, and the log shows no private values
-- [ ] 3.6 **(cloud)** Check the failures and the way back: a version that does not become ready leaves the previous one serving, and the documented command returns to an earlier version — verify: the results are in the closing PR
+- [x] 3.5 After the merge, check the first delivery — verify: the migration history has version 1, an order created through the API is in the database, the image has the digest of the tested one, a new Terraform plan reports no changes, and the log shows no private values
+- [x] 3.6 **(cloud)** Check the failures and the way back: a version that does not become ready leaves the previous one serving, and the documented command returns to an earlier version — verify: the results are in the closing PR
 
 ## Workflow follow-up
 

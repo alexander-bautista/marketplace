@@ -40,7 +40,7 @@ The database, the image registry and the identities exist in Google Cloud, but `
 - A login for the buyers or a public API. Opening the service to the internet needs that change first.
 - Release versions, version tags and release notes (`adopt-release-process`). Images are identified by their commit.
 - A staging environment, and the script that creates many orders through the API. Both stay noted for later changes.
-- Gradual deployments (sending only part of the traffic to the new version).
+- Gradual deployments with automatic return (canary): send a small part of the traffic to the new version, compare its errors and response times with the previous one, and go back without a person when it is worse. It needs metrics, alerts and enough traffic first, so the order is: metrics and alerts, the script that creates many orders, then this. Until then, only a version that does not start is stopped automatically.
 - Applying Terraform from GitHub Actions: Alexander still approves each plan.
 - Metrics, traces and alerts.
 - Custom domain and load balancer.

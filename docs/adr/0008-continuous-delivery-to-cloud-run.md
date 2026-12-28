@@ -22,7 +22,8 @@ order-service has a tested image, and a database, a registry and identities in G
 
 - Returning to the previous version is one command, and it is safe because of rule 4.
 - Renaming or removing a column takes two deliveries.
-- The first request after a quiet period waits for Java to start.
+- The first request after a quiet period waits for Java to start, between 13 and 18 seconds.
+- Only a version that does not start is stopped automatically. A defect in a version that starts needs a person to notice it and go back.
 - A merge at night starts the database, which then runs until the next midnight.
 - Whoever can merge to `main` can change production, so `main` is protected.
 - Opening the API to the public needs a login first.
