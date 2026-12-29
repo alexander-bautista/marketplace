@@ -60,7 +60,7 @@ sequenceDiagram
 
 ## Outcomes
 
-Every business outcome is a case of the sealed `CreateOrderResult` (ADR 0002). Errors are RFC 9457 problem details with a stable `code` member (ADR 0003).
+Every business outcome is a case of the sealed `CreateOrderResult` ([ADR](../../../docs/glossary.md#adr "Architecture Decision Record: a short document that says what was decided and why.") 0002). Errors are RFC 9457 [problem details](../../../docs/glossary.md#problem-details "The standard format for errors in an HTTP API, defined in RFC 9457.") with a stable `code` member (ADR 0003).
 
 | Outcome | HTTP | `code` |
 |---|---|---|

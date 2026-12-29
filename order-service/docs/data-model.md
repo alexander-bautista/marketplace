@@ -1,6 +1,6 @@
 # order-service data model
 
-The tables order-service owns. The source of truth is the Flyway migrations in [`src/main/resources/db/migration`](../src/main/resources/db/migration); update this file in the same PR (pull request) as every new migration.
+The tables order-service owns. The source of truth is the [Flyway](../../docs/glossary.md#flyway "The tool that applies the migrations in order and remembers which ones were already applied.") [migrations](../../docs/glossary.md#migration "A file with SQL that changes the structure of the database, such as adding a table or a column.") in [`src/main/resources/db/migration`](../src/main/resources/db/migration); update this file in the same [PR](../../docs/glossary.md#pr "Pull request: a proposed change that is reviewed and checked before it enters main.") (pull request) as every new migration.
 
 order-service owns its database (database per service). No other service reads these tables: other services ask through the API (Application Programming Interface) or events. That is why `item_id`, `user_product_id` and `seller_id` are plain values copied at purchase time, not foreign keys to another service.
 
@@ -53,7 +53,7 @@ erDiagram
     }
 ```
 
-Mermaid does not allow commas inside a type, so `NUMERIC(19_4)` stands for `NUMERIC(19, 4)`. `TIMESTAMPTZ` stands for `TIMESTAMP(6) WITH TIME ZONE`.
+[Mermaid](../../docs/glossary.md#mermaid "A language to draw diagrams with text, so that Git shows what changed in them.") does not allow commas inside a type, so `NUMERIC(19_4)` stands for `NUMERIC(19, 4)`. `TIMESTAMPTZ` stands for `TIMESTAMP(6) WITH TIME ZONE`.
 
 ## Constraints
 
@@ -81,7 +81,7 @@ A new table gets these permissions by itself when a migration run by `order_migr
 
 ## Domain to columns
 
-The domain model (see [architecture.md](architecture.md#domain-model)) and the tables are not the same shape. `OrderEntityMapper` in `adapters/out/persistence` does the mapping.
+The [domain model](../../docs/glossary.md#domain-model "The classes that represent the business, such as an order and its lines, and the rules they follow.") (see [architecture.md](architecture.md#domain-model)) and the tables are not the same shape. `OrderEntityMapper` in `adapters/out/persistence` does the mapping.
 
 | Domain | Columns |
 |---|---|
@@ -92,4 +92,4 @@ The domain model (see [architecture.md](architecture.md#domain-model)) and the t
 | `OrderLine.unitPrice` (`PriceSnapshot`: local, reference, fx) | `local_unit_amount` + `local_currency`, `reference_unit_amount` + `reference_currency`, and `fx_*` |
 | `PriceSnapshot.fx` (`Optional<ExchangeRate>`) | `fx_from`, `fx_to`, `fx_rate`, `fx_as_of`, `fx_source`, all null when empty |
 | `OrderLine.warranty` (`Optional<Warranty>`) | `warranty_type`, `warranty_value`, `warranty_unit`, all null when empty |
-| `Order.version` | `orders.version` (optimistic locking) |
+| `Order.version` | `orders.version` ([optimistic locking](../../docs/glossary.md#optimistic-locking "Detecting that two people changed the same row at once, with a version number, instead of blocking it.")) |
