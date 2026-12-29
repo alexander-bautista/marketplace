@@ -22,6 +22,7 @@ Keep them current in the same PR as the code change:
 - A new Flyway migration updates `docs/data-model.md`. The migrations are the source of truth, not the JPA (Java Persistence API) entities.
 - A change to the checks, the delivery steps or the GitHub settings updates `docs/delivery.md`.
 - The root `README.md` is one page: it links to the documents and does not repeat them. A new service or document gets its link there.
+- A new technical term or abbreviation gets an entry in `docs/glossary.md`. Its first mention in each guide links there, with the first sentence of the definition as the link title, which GitHub shows as a tooltip. ADRs and specs are not linked.
 - Draw diagrams from the code in the branch, not from PR descriptions or specs.
 - One service owns its tables (database per service). Cross-service views, such as a context map, go in the root `docs/` once there is more than one service.
 

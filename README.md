@@ -1,6 +1,6 @@
 # Marketplace
 
-The services of a marketplace, built to learn: clean architecture, tests first, infrastructure as code and continuous delivery. Today there is one service, `order-service`, and it runs in Google Cloud.
+The services of a marketplace, built to learn: [clean architecture](docs/glossary.md#clean-architecture "Organizing the code so that the business rules do not depend on the web, the database or a framework."), tests first, infrastructure as code and continuous delivery. Today there is one service, `order-service`, and it runs in Google Cloud.
 
 ## How it fits together
 
@@ -21,7 +21,7 @@ A merge to `main` is the only step a person does: the rest is automatic. [How de
 
 | Service | What it does | Built with | Read |
 |---|---|---|---|
-| `order-service` | Creates and stores orders | Java 21, Spring Boot 4, PostgreSQL 18 | [Guide](order-service/README.md), [architecture](order-service/docs/architecture.md) |
+| `order-service` | Creates and stores orders | Java 21, [Spring Boot](docs/glossary.md#spring-boot "The framework that starts the service and connects its parts.") 4, PostgreSQL 18 | [Guide](order-service/README.md), [architecture](order-service/docs/architecture.md) |
 
 ## Quick start
 
@@ -50,7 +50,7 @@ curl -i -X POST localhost:8080/orders \
 | Query the production database | [Query it](infra/README.md#query-it) |
 | Find out why a delivery failed | [When a delivery fails](docs/delivery.md#when-a-delivery-fails) |
 | Return to an earlier version | [order-service guide](order-service/README.md#return-to-an-earlier-version) |
-| Write a migration | [Rules for migrations](order-service/README.md#migrations) |
+| Write a [migration](docs/glossary.md#migration "A file with SQL that changes the structure of the database, such as adding a table or a column.") | [Rules for migrations](order-service/README.md#migrations) |
 | Change the infrastructure | [Terraform, step by step](infra/README.md#change-the-infrastructure) |
 | Know what it costs | [Cost](infra/README.md#cost) |
 
@@ -60,11 +60,12 @@ Production does not work from 00:00 until about 08:12, Bogotá time: the databas
 
 | Question | Document |
 |---|---|
-| How is it built? | [Architecture](order-service/docs/architecture.md): C4 diagrams from the outside to the inside, and where it runs |
+| How is it built? | [Architecture](order-service/docs/architecture.md): [C4](docs/glossary.md#c4 "A way to draw architecture in four levels of zoom: context, containers, components and code.") diagrams from the outside to the inside, and where it runs |
 | What is in the database? | [Data model](order-service/docs/data-model.md) |
 | What happens when an order is created? | [Create an order](order-service/docs/use-cases/create-order.md) |
-| How does a change reach production? | [Delivery](docs/delivery.md): CI, deployment and GitHub settings |
-| What is in Google Cloud? | [Infrastructure](infra/README.md): Terraform, database, cost and permissions |
-| Why was it done this way? | [Architecture decisions](docs/adr/) |
+| How does a change reach production? | [Delivery](docs/delivery.md): [CI](docs/glossary.md#ci "Continuous Integration: automatic checks that say whether a change is correct."), deployment and GitHub settings |
+| What is in Google Cloud? | [Infrastructure](infra/README.md): [Terraform](docs/glossary.md#terraform "The tool that creates the cloud resources from files that describe what must exist."), database, cost and permissions |
+| Why was it done this way? | [Architecture decisions](docs/adr/), one [ADR](docs/glossary.md#adr "Architecture Decision Record: a short document that says what was decided and why.") each |
 | What must the system do? | [Specifications](openspec/specs/) |
+| What does this word mean? | [Glossary](docs/glossary.md) |
 | What rules do AI agents follow here? | [CLAUDE.md](CLAUDE.md) |

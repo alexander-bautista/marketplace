@@ -1,10 +1,10 @@
 # order-service architecture
 
-How order-service is built today. Update this file in the same PR (pull request) whenever layers, ports, adapters, the domain model or the runtime contract change.
+How order-service is built today. Update this file in the same [PR](../../docs/glossary.md#pr "Pull request: a proposed change that is reviewed and checked before it enters main.") (pull request) whenever layers, [ports](../../docs/glossary.md#port "An interface that says what the application needs, such as storing an order, without saying how."), [adapters](../../docs/glossary.md#adapter "The code that connects a port with something real, such as PostgreSQL or HTTP."), the [domain model](../../docs/glossary.md#domain-model "The classes that represent the business, such as an order and its lines, and the rules they follow.") or the runtime contract change.
 
 Database tables and their mapping: [data-model.md](data-model.md). Use cases: [use-cases/](use-cases/).
 
-Related decisions: [ADR 0001](../../docs/adr/0001-clean-architecture-layers.md) (Clean Architecture layers), [ADR 0002](../../docs/adr/0002-business-outcomes-as-sealed-results.md) (business outcomes as sealed results), [ADR 0003](../../docs/adr/0003-api-errors-as-problem-details.md) (API errors as problem details), [ADR 0004](../../docs/adr/0004-container-image-with-dockerfile.md) (container image with a Dockerfile).
+Related decisions: [ADR 0001](../../docs/adr/0001-clean-architecture-layers.md) ([Clean Architecture](../../docs/glossary.md#clean-architecture "Organizing the code so that the business rules do not depend on the web, the database or a framework.") layers), [ADR 0002](../../docs/adr/0002-business-outcomes-as-sealed-results.md) (business outcomes as [sealed results](../../docs/glossary.md#sealed-result "A closed list of possible answers of a use case.")), [ADR 0003](../../docs/adr/0003-api-errors-as-problem-details.md) (API errors as [problem details](../../docs/glossary.md#problem-details "The standard format for errors in an HTTP API, defined in RFC 9457.")), [ADR 0004](../../docs/adr/0004-container-image-with-dockerfile.md) (container [image](../../docs/glossary.md#image "A package with the program and all it needs to run.") with a [Dockerfile](../../docs/glossary.md#dockerfile "The recipe to build an image.")).
 
 ## Context (C4 level 1)
 
@@ -26,7 +26,7 @@ flowchart LR
 
 ## Containers (C4 level 2)
 
-The parts of order-service that run or store data on their own. In C4, a "container" is not a Docker container: a database is one too.
+The parts of order-service that run or store data on their own. In [C4](../../docs/glossary.md#c4 "A way to draw architecture in four levels of zoom: context, containers, components and code."), a "container" is not a Docker container: a database is one too.
 
 ```mermaid
 flowchart LR
@@ -42,11 +42,11 @@ flowchart LR
     job -- "changes the schema<br/>as order_migrator" --> db
 ```
 
-The job runs before each new version of the API. On a developer's machine there is no job: the API applies the migrations when it starts, with the same two users. Where each part runs in production is in [Google Cloud](#google-cloud).
+The job runs before each new version of the API. On a developer's machine there is no job: the API applies the [migrations](../../docs/glossary.md#migration "A file with SQL that changes the structure of the database, such as adding a table or a column.") when it starts, with the same two users. Where each part runs in production is in [Google Cloud](#google-cloud).
 
 ## Components (C4 level 3)
 
-What is inside the API. The hexagonal layers. Arrows point in the direction of the dependency: adapters depend on the application, the application depends on the domain, and never the other way (enforced by ArchUnit in `ArchitectureTest`).
+What is inside the API. The hexagonal layers. Arrows point in the direction of the dependency: adapters depend on the application, the application depends on the domain, and never the other way (enforced by [ArchUnit](../../docs/glossary.md#archunit "A library that tests the architecture, for example that the domain does not use Spring.") in `ArchitectureTest`).
 
 ```mermaid
 flowchart TB
@@ -171,7 +171,7 @@ Invariants checked by `Order`: at least one line, no item repeated, every line p
 
 ## Runtime
 
-order-service runs as a container. The [Dockerfile](../Dockerfile) builds the image in two stages, and only the second one ships ([ADR 0004](../../docs/adr/0004-container-image-with-dockerfile.md)). CI builds the image and runs [smoke-test-image.sh](../scripts/smoke-test-image.sh) on every PR; it does not publish it. To build and test it locally, see the [README](../README.md#container-image).
+order-service runs as a container. The [Dockerfile](../Dockerfile) builds the image in two stages, and only the second one ships ([ADR 0004](../../docs/adr/0004-container-image-with-dockerfile.md)). [CI](../../docs/glossary.md#ci "Continuous Integration: automatic checks that say whether a change is correct.") builds the image and runs [smoke-test-image.sh](../scripts/smoke-test-image.sh) on every PR; it does not publish it. To build and test it locally, see the [README](../README.md#container-image).
 
 ```mermaid
 flowchart LR
@@ -197,7 +197,7 @@ All configuration comes from outside the image, through environment variables:
 | `PORT` | `8080` | HTTP port |
 | `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` | none | Database connection. Without the URL, startup fails |
 | `SPRING_FLYWAY_USER`, `SPRING_FLYWAY_PASSWORD` | the datasource user | User for the migrations on startup |
-| `SPRING_FLYWAY_ENABLED` | `true` | `false` skips the migrations. Startup still fails when the schema does not match the JPA entities (`ddl-auto=validate`) |
+| `SPRING_FLYWAY_ENABLED` | `true` | `false` skips the migrations. Startup still fails when the [schema](../../docs/glossary.md#schema "The structure of the database: its tables, columns and rules, without the data.") does not match the [JPA](../../docs/glossary.md#jpa "Java Persistence API: the standard way to store Java objects in tables.") entities (`ddl-auto=validate`) |
 
 The `local` profile ([config/application-local.properties](../config/application-local.properties)) is for development only and is not packaged. `./mvnw spring-boot:run` activates it, and it starts Postgres from [compose.yaml](../compose.yaml). It connects with the same two [database users](data-model.md#database-users) as production and reads their passwords from `.env`. The container does not use it.
 
@@ -226,9 +226,9 @@ flowchart LR
     scheduler["Cloud Scheduler"] -- "stops at 00:00,<br/>starts at 08:00" --> db
 ```
 
-The numbers are the steps of a delivery, which GitHub Actions does as `github-deployer` after a merge to `main` ([ADR 0008](../../docs/adr/0008-continuous-delivery-to-cloud-run.md)). The service is private: Cloud Run refuses callers without permission before the request reaches it. The service never migrates; the job does, with the same image and `SPRING_MAIN_WEB_APPLICATION_TYPE=none`.
+The numbers are the steps of a delivery, which [GitHub Actions](../../docs/glossary.md#github-actions "The machines of GitHub that run our checks and deliveries.") does as `github-deployer` after a merge to `main` ([ADR 0008](../../docs/adr/0008-continuous-delivery-to-cloud-run.md)). The service is private: [Cloud Run](../../docs/glossary.md#cloud-run "The service of Google that runs our image.") refuses callers without permission before the request reaches it. The service never migrates; the job does, with the same image and `SPRING_MAIN_WEB_APPLICATION_TYPE=none`.
 
-The database has no public address, and from 00:00 until about 08:12 (Bogotá) it does not answer, so readiness is `DOWN` and no new instance can start ([ADR 0007](../../docs/adr/0007-cloud-sql-private-and-stopped-at-night.md)).
+The database has no public address, and from 00:00 until about 08:12 (Bogotá) it does not answer, so [readiness](../../docs/glossary.md#readiness "The health check that asks whether the service can take requests now.") is `DOWN` and no new instance can start ([ADR 0007](../../docs/adr/0007-cloud-sql-private-and-stopped-at-night.md)).
 
 ### Health and shutdown
 
@@ -238,6 +238,6 @@ The database has no public address, and from 00:00 until about 08:12 (Bogotá) i
 | `/actuator/health/liveness` | No | Restart the instance when it is `DOWN` |
 | `/actuator/health/readiness` | Yes | Send traffic only while it is `UP` |
 
-Responses never include component details. Liveness ignores the database on purpose: restarting the service does not fix a database outage.
+Responses never include component details. [Liveness](../../docs/glossary.md#liveness "The health check that asks whether the program is blocked.") ignores the database on purpose: restarting the service does not fix a database outage.
 
 On `SIGTERM` the service refuses new requests and gives the active ones 6 seconds to finish. Tomcat can wait up to 2 seconds more, so the process exits within the 10 seconds Cloud Run allows.

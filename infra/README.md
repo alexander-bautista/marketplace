@@ -1,6 +1,6 @@
 # Infrastructure
 
-The Google Cloud resources of the marketplace, described with [Terraform](https://developer.hashicorp.com/terraform). Why Terraform: [ADR 0005](../docs/adr/0005-infrastructure-as-code-with-terraform.md).
+The Google Cloud resources of the marketplace, described with [Terraform](https://developer.hashicorp.com/terraform). Why [Terraform](../docs/glossary.md#terraform "The tool that creates the cloud resources from files that describe what must exist."): [ADR 0005](../docs/adr/0005-infrastructure-as-code-with-terraform.md).
 
 ## Terraform in five minutes
 
@@ -17,13 +17,13 @@ This reads: "there is a network called `marketplace`". `google_compute_network` 
 
 | Command | What it does | Changes the cloud? |
 |---|---|---|
-| `terraform init` | Downloads the Google provider (the plugin that talks to Google Cloud) and connects to the state | No |
+| `terraform init` | Downloads the [Google provider](../docs/glossary.md#provider "The plugin that lets Terraform talk to a platform, such as Google Cloud.") (the plugin that talks to Google Cloud) and connects to the state | No |
 | `terraform plan` | Shows what would be created (`+`), changed (`~`) or deleted (`-`) | No |
 | `terraform apply` | Makes those changes | **Yes** |
 
-**The state** is Terraform's record of what it created. Without it, Terraform would try to create everything again. It lives in a private bucket, not in Git. Never edit it by hand.
+**[The state](../docs/glossary.md#state "The record Terraform keeps of what it created.")** is Terraform's record of what it created. Without it, Terraform would try to create everything again. It lives in a private bucket, not in Git. Never edit it by hand.
 
-When reading a plan, look first at its last line, `Plan: 3 to add, 0 to change, 0 to destroy`. Stop at any `destroy` or `must be replaced` that you did not expect: replacing a database deletes its data.
+When reading a [plan](../docs/glossary.md#plan "The list of what Terraform would create, change or delete, before doing it."), look first at its last line, `Plan: 3 to add, 0 to change, 0 to destroy`. Stop at any `destroy` or `must be replaced` that you did not expect: replacing a database deletes its data.
 
 ## Files
 
@@ -32,20 +32,20 @@ When reading a plan, look first at its last line, `Plan: 3 to add, 0 to change, 
 | `versions.tf` | Versions of Terraform and the provider, and where the state is |
 | `variables.tf` | Values that can change: project, region, developer account and password versions |
 | `apis.tf` | Google services that must be turned on |
-| `network.tf` | Private network, and its connection to the network where Cloud SQL runs |
+| `network.tf` | Private network, and its connection to the network where [Cloud SQL](../docs/glossary.md#cloud-sql "The service of Google that manages our PostgreSQL: the server, its backups and its updates.") runs |
 | `database.tf` | The PostgreSQL server and the `orders` database |
 | `database_users.tf` | Database users, their roles and their passwords |
 | `schedule.tf` | Nightly stop and morning start |
 | `registry.tf` | Private store for the container images |
-| `service.tf` | `order-service` on Cloud Run, and the job that migrates its database |
-| `identities.tf` | What the service, the migrations and GitHub Actions may do, and who can call the service |
+| `service.tf` | `order-service` on [Cloud Run](../docs/glossary.md#cloud-run "The service of Google that runs our image."), and the job that migrates its database |
+| `identities.tf` | What the service, the [migrations](../docs/glossary.md#migration "A file with SQL that changes the structure of the database, such as adding a table or a column.") and [GitHub Actions](../docs/glossary.md#github-actions "The machines of GitHub that run our checks and deliveries.") may do, and who can call the service |
 | `outputs.tf` | Values the delivery pipeline needs: `terraform output` shows them |
 | `tests/` | Tests with a fake provider |
 | `scripts/create-state-bucket.sh` | Creates the state bucket, once |
 
 ## Check a change
 
-No Google account needed. CI runs the same checks.
+No Google account needed. [CI](../docs/glossary.md#ci "Continuous Integration: automatic checks that say whether a change is correct.") runs the same checks.
 
 ```bash
 cd infra
@@ -102,7 +102,7 @@ terraform test
    ```
 
 4. Run `terraform plan` again. It must say `No changes`. The first time Cloud Run is turned on in a project, creating the service can fail with `internal error`, because Google is still preparing its permissions. Wait a minute, plan again and apply.
-5. Merge the PR (pull request).
+5. Merge the [PR](../docs/glossary.md#pr "Pull request: a proposed change that is reviewed and checked before it enters main.") (pull request).
 
 ## Database
 
@@ -128,7 +128,7 @@ gcloud sql instances patch marketplace --activation-policy=NEVER    # stop
 
 ### Passwords
 
-Terraform generates them and stores them only in Secret Manager. Normal applies never change them. To rotate one, increase its version in `variables.tf` (`order_app_password_version` or `order_migrator_password_version`) and apply. After rotating the one of `order_app`, redeploy the service.
+Terraform generates them and stores them only in [Secret Manager](../docs/glossary.md#secret-manager "The service of Google that stores the passwords and controls who can read them."). Normal applies never change them. To rotate one, increase its version in `variables.tf` (`order_app_password_version` or `order_migrator_password_version`) and apply. After rotating the one of `order_app`, redeploy the service.
 
 ### Cost
 
@@ -140,8 +140,8 @@ Published prices for `us-central1`, read on 2026-12-22, in USD per month:
 | Database disk | 10 GB at 0.17, also while stopped | 1.70 |
 | Backups | about 0.08 per GB used | under 1 |
 | Cloud Run | no instances without traffic; expected to stay in the free tier | 0 |
-| Cloud Scheduler | 2 jobs, 3 free per billing account | 0 |
-| Artifact Registry | 0.5 GB free, then about 0.10 per GB | under 0.10 |
+| [Cloud Scheduler](../docs/glossary.md#cloud-scheduler "The service of Google that runs tasks at a fixed time.") | 2 jobs, 3 free per billing account | 0 |
+| [Artifact Registry](../docs/glossary.md#artifact-registry "The private store of Google where our images are kept.") | 0.5 GB free, then about 0.10 per GB | under 0.10 |
 | Cloud Logging | 50 GiB free per project | 0 |
 | Secret Manager and state bucket | a few operations and kilobytes | cents |
 | **Total** | | **about 7 to 8** |
@@ -167,7 +167,7 @@ curl http://localhost:8081/actuator/health   # in another terminal
 | `github-deployer` | GitHub Actions, only from `main` of this repository | Upload images, update the service and its job, run the scheduled jobs and read the database instance |
 | `database-scheduler` | The nightly stop and morning start | Read and update Cloud SQL instances |
 
-GitHub has no stored key. It proves which repository and branch a workflow runs on, and Google answers with credentials that expire (Workload Identity Federation).
+GitHub has no stored key. It proves which repository and branch a workflow runs on, and Google answers with credentials that expire ([Workload Identity Federation](../docs/glossary.md#workload-identity-federation "How GitHub enters Google Cloud without a password: it proves who it is and gets credentials that expire.")).
 
 ## Logs
 

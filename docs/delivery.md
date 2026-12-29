@@ -4,8 +4,8 @@ How a change is checked and how it reaches production. The reasons are in [ADR 0
 
 Two words that are easy to mix up:
 
-- **CI (Continuous Integration)** answers "is this change correct?". It runs in every PR (pull request) and again after the merge.
-- **CD (Continuous Delivery)** puts the change in production. It runs only after a merge to `main`.
+- **[CI](glossary.md#ci "Continuous Integration: automatic checks that say whether a change is correct.") (Continuous Integration)** answers "is this change correct?". It runs in every [PR](glossary.md#pr "Pull request: a proposed change that is reviewed and checked before it enters main.") (pull request) and again after the merge.
+- **[CD](glossary.md#cd "Continuous Delivery: putting a change in production automatically once its checks pass.") (Continuous Delivery)** puts the change in production. It runs only after a merge to `main`.
 
 Both are in one file, [ci.yml](../.github/workflows/ci.yml).
 
@@ -34,9 +34,9 @@ All of them are required: without them in green, GitHub does not allow the merge
 | Check | What it proves |
 |---|---|
 | Build and test (order-service) | It compiles, and the unit, architecture and integration tests pass, with a real PostgreSQL |
-| Build container image | The image starts, migrates, answers its health checks, stops cleanly and holds no credentials |
-| Validate infrastructure | The Terraform code is valid and safe, and the delivery scripts decide correctly. It never contacts Google Cloud |
-| Validate OpenSpec | The specifications are well formed |
+| Build container [image](glossary.md#image "A package with the program and all it needs to run.") | The image starts, migrates, answers its [health checks](glossary.md#health-check "A question the platform asks the service from time to time to know whether it works."), stops cleanly and holds no credentials |
+| Validate infrastructure | The [Terraform](glossary.md#terraform "The tool that creates the cloud resources from files that describe what must exist.") code is valid and safe, and the delivery scripts decide correctly. It never contacts Google Cloud |
+| Validate [OpenSpec](glossary.md#openspec "The tool we use to write what the system must do before writing the code.") | The specifications are well formed |
 
 After the merge the same checks run again, because `main` may have other changes that the PR did not have. The image built in that run is the one that is deployed.
 
@@ -56,7 +56,7 @@ The version that was running keeps serving, whatever the step. Open the run in t
 |---|---|---|
 | Sign in to Google Cloud | The secrets of the environment, or the identity in `infra/identities.tf` | Compare them with the settings below |
 | Start the database | It took more than 20 minutes, or it met the stop at 00:00 | Look at its [state](../infra/README.md#start-or-stop-it-by-hand) and run the job again |
-| Migrate the database | An error in the migration | Read the [log of the job](../order-service/README.md#migrations) and fix it in another PR |
+| Migrate the database | An error in the [migration](glossary.md#migration "A file with SQL that changes the structure of the database, such as adding a table or a column.") | Read the [log of the job](../order-service/README.md#migrations) and fix it in another PR |
 | Deploy the service | The new version does not start, or does not reach the database | Read the log of the service, below, and fix it in another PR |
 
 ```bash
