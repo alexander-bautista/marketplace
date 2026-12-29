@@ -64,6 +64,7 @@ Production does not work from 00:00 until about 08:12, Bogotá time: the databas
 | What is in the database? | [Data model](order-service/docs/data-model.md) |
 | What happens when an order is created? | [Create an order](order-service/docs/use-cases/create-order.md) |
 | How does a change reach production? | [Delivery](docs/delivery.md): [CI](docs/glossary.md#ci "Continuous Integration: automatic checks that say whether a change is correct."), deployment and GitHub settings |
+| What does the infrastructure look like? | Diagrams of [everything in Google Cloud](order-service/docs/architecture.md#google-cloud) and of [the network](infra/README.md#network) |
 | What is in Google Cloud? | [Infrastructure](infra/README.md): [Terraform](docs/glossary.md#terraform "The tool that creates the cloud resources from files that describe what must exist."), database, cost and permissions |
 | Why was it done this way? | [Architecture decisions](docs/adr/), one [ADR](docs/glossary.md#adr "Architecture Decision Record: a short document that says what was decided and why.") each |
 | What must the system do? | [Specifications](openspec/specs/) |

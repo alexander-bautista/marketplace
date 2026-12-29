@@ -2,6 +2,8 @@
 
 The Google Cloud resources of the marketplace, described with [Terraform](https://developer.hashicorp.com/terraform). Why [Terraform](../docs/glossary.md#terraform "The tool that creates the cloud resources from files that describe what must exist."): [ADR 0005](../docs/adr/0005-infrastructure-as-code-with-terraform.md).
 
+Two diagrams show the result: [everything it creates](../order-service/docs/architecture.md#google-cloud), and [the network](#network) in detail.
+
 ## Terraform in five minutes
 
 You write files that say **what should exist**. Terraform compares them with what exists and makes the difference. You never write the steps.
@@ -103,6 +105,36 @@ terraform test
 
 4. Run `terraform plan` again. It must say `No changes`. The first time Cloud Run is turned on in a project, creating the service can fail with `internal error`, because Google is still preparing its permissions. Wait a minute, plan again and apply.
 5. Merge the [PR](../docs/glossary.md#pr "Pull request: a proposed change that is reviewed and checked before it enters main.") (pull request).
+
+## Network
+
+How a request reaches the database. Everything here is in `us-central1`.
+
+```mermaid
+flowchart LR
+    caller(["Developer,<br/>from the Internet"])
+    github(["GitHub Actions"])
+    subgraph google["Cloud Run"]
+        run["Service<br/>order-service"]
+        job["Migration job"]
+    end
+    subgraph vpc["Our network: marketplace"]
+        subnet["Subnet cloud-run<br/>10.10.0.0/26"]
+    end
+    subgraph services["Network owned by Google"]
+        db[("Cloud SQL<br/>10.20.0.0/20<br/>no public address")]
+    end
+    caller -- "HTTPS, with a<br/>Google account" --> run
+    github -- "starts it through<br/>the Google API" --> job
+    run -- "takes a private<br/>address" --> subnet
+    job -- "takes a private<br/>address" --> subnet
+    subnet -- "peering,<br/>encrypted connection" --> db
+```
+
+- **The database cannot be reached from the Internet.** It has only a private address, from the range `10.20.0.0/20`. Cloud SQL runs in a network owned by Google, and a [peering](../docs/glossary.md#peering "A private connection between two networks, so they can talk without the Internet.") connects it to our [VPC](../docs/glossary.md#vpc "Virtual Private Cloud: a private network of our own inside Google Cloud, closed to the Internet.").
+- **Cloud Run runs outside our network.** Each instance takes an address from the [subnet](../docs/glossary.md#subnet "A part of a network, with its own range of addresses.") `cloud-run` to enter it. Only traffic to private addresses goes this way.
+- **The service has a public address, but it is not open.** Cloud Run refuses callers without permission before the request reaches our code.
+- **[Queries with `gcloud`](#query-it) do not use this path.** They go through the Google API, which checks your account.
 
 ## Database
 

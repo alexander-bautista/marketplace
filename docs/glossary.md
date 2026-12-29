@@ -132,6 +132,15 @@ An identity for a program instead of a person, with its own permissions.
 ### Workload Identity Federation
 How GitHub enters Google Cloud without a password: it proves who it is and gets credentials that expire.
 
+### VPC
+Virtual Private Cloud: a private network of our own inside Google Cloud, closed to the Internet. Ours is called `marketplace`.
+
+### Subnet
+A part of a network, with its own range of addresses. Cloud Run takes its private addresses from one.
+
+### Peering
+A private connection between two networks, so they can talk without the Internet. It joins our network to the one where Google runs Cloud SQL.
+
 ## Terraform
 
 ### Terraform

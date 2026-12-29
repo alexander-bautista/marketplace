@@ -203,7 +203,7 @@ The `local` profile ([config/application-local.properties](../config/application
 
 ### Google Cloud
 
-[infra/](../../infra/README.md) creates everything in this diagram.
+[infra/](../../infra/README.md) creates everything in this diagram. The private network is simplified here: [its own diagram](../../infra/README.md#network) shows the addresses and connections.
 
 ```mermaid
 flowchart LR
