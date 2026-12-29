@@ -98,16 +98,7 @@ The smoke test needs Docker and `curl`. It starts its own Postgres, checks the i
 
 The service runs on Cloud Run, and it is private. [infra/README.md](../infra/README.md#service) explains how to call it.
 
-### What happens after a merge
-
-Every merge to `main` that changes this folder, apart from its documentation, is delivered by the job "Deliver" of CI (Continuous Integration), once all the checks pass ([ADR 0008](../docs/adr/0008-continuous-delivery-to-cloud-run.md)):
-
-1. Publish the tested image in the registry, with the commit as its tag.
-2. Start the database if it is stopped. This can take 12 minutes.
-3. Run the migrations.
-4. Deploy. The new version gets traffic only when it is ready.
-
-If a step fails, the version that was running keeps serving. Fix it in another PR (pull request), or run the failed job again from GitHub. Any later merge also delivers what is pending.
+Every merge to `main` that changes this folder, apart from its documentation, is migrated and deployed automatically. If something fails, the version that was running keeps serving. The steps, and what to do when one fails: [From a pull request to production](../docs/delivery.md).
 
 ### Migrations
 

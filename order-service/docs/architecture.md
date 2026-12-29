@@ -8,7 +8,7 @@ Related decisions: [ADR 0001](../../docs/adr/0001-clean-architecture-layers.md) 
 
 ## Context (C4 level 1)
 
-Who talks to order-service and what it depends on. The item and market catalogs are in-memory adapters for now; they stand for the systems that will own that data.
+Who talks to order-service and which other systems it depends on. The item and market catalogs are in-memory adapters for now; they stand for the systems that will own that data.
 
 ```mermaid
 flowchart LR
@@ -16,19 +16,37 @@ flowchart LR
     subgraph marketplace["Marketplace"]
         order["order-service<br/>Java 21, Spring Boot 4<br/>Creates and stores orders"]
     end
-    db[("PostgreSQL<br/>orders, order_lines<br/>Flyway migrations")]
     items["Item catalog<br/>(future service; in-memory today)"]
     markets["Market catalog<br/>(future service; in-memory today)"]
 
     buyer -- "POST /orders<br/>JSON over HTTP" --> order
-    order -- "JPA (Java Persistence API)" --> db
     order -. "item conditions per market" .-> items
     order -. "market and currency" .-> markets
 ```
 
+## Containers (C4 level 2)
+
+The parts of order-service that run or store data on their own. In C4, a "container" is not a Docker container: a database is one too.
+
+```mermaid
+flowchart LR
+    buyer(["Buyer<br/>(client app)"])
+    subgraph system["order-service"]
+        api["API<br/>Java 21, Spring Boot 4<br/>Creates orders"]
+        job["Migration job<br/>same image as the API<br/>Applies the Flyway migrations and exits"]
+        db[("Database orders<br/>PostgreSQL 18<br/>orders, order_lines")]
+    end
+
+    buyer -- "POST /orders<br/>JSON over HTTP" --> api
+    api -- "reads and writes rows<br/>as order_app, JPA (Java Persistence API)" --> db
+    job -- "changes the schema<br/>as order_migrator" --> db
+```
+
+The job runs before each new version of the API. On a developer's machine there is no job: the API applies the migrations when it starts, with the same two users. Where each part runs in production is in [Google Cloud](#google-cloud).
+
 ## Components (C4 level 3)
 
-The hexagonal layers. Arrows point in the direction of the dependency: adapters depend on the application, the application depends on the domain, and never the other way (enforced by ArchUnit in `ArchitectureTest`).
+What is inside the API. The hexagonal layers. Arrows point in the direction of the dependency: adapters depend on the application, the application depends on the domain, and never the other way (enforced by ArchUnit in `ArchitectureTest`).
 
 ```mermaid
 flowchart TB
