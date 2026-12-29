@@ -105,3 +105,20 @@ Checked on 2026-12-26, acting as `github-deployer`:
 
 - `roles/run.developer` on the job is enough to run it and wait for its result.
 - On the service, it is enough to change the image and the label together. Listing versions is denied (`run.revisions.list`), but it is not needed: the service itself says which version is the last one, whether it became ready, and its label. So the pipeline gets no other permission.
+
+## Results in production
+
+First delivery, 2026-12-26: 2 minutes and 22 seconds with the database already running. It applied migration 1 as `order_migrator` and deployed the digest that CI had tested. An order created through the API was in the database, the same request again did not create another one, and an anonymous request got `403`. The public log had no project id, project number or credentials.
+
+Failure and return, 2026-12-28, with a request to the API every second:
+
+| Check | Result |
+|---|---|
+| Deploy an image that exits at once | Failed in 6 seconds; the previous version kept 100% of the traffic |
+| `needs-delivery.sh` after that failure | `true`: a failed delivery stays pending |
+| Return to the previous version with the command of the README | 27 seconds; the requests were answered by that version |
+| `needs-delivery.sh` and a Terraform plan while the traffic was on it | `false` and no changes: neither undoes the return |
+| All the requests during both checks | 79, all of them `200` |
+
+- The first request after a quiet period took between 13 and 18 seconds.
+- Changing the version does not cut the service, but one request took 10 seconds while an instance started.
