@@ -36,6 +36,9 @@ A way to draw architecture in four levels of zoom: context, containers, componen
 ### Clean Architecture
 Organizing the code so that the business rules do not depend on the web, the database or a framework.
 
+### CQRS
+Command Query Responsibility Segregation: the code that changes data (commands) is separate from the code that only reads it (queries).
+
 ### Port
 An interface that says what the application needs, such as storing an order, without saying how.
 

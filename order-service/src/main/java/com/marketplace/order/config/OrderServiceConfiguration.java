@@ -1,10 +1,10 @@
 package com.marketplace.order.config;
 
-import com.marketplace.order.application.CreateOrderService;
-import com.marketplace.order.application.CreateOrderUseCase;
-import com.marketplace.order.application.port.ItemCatalog;
-import com.marketplace.order.application.port.MarketCatalog;
-import com.marketplace.order.application.port.OrderRepository;
+import com.marketplace.order.application.command.CreateOrderService;
+import com.marketplace.order.application.command.CreateOrderUseCase;
+import com.marketplace.order.application.command.port.ItemCatalog;
+import com.marketplace.order.application.command.port.MarketCatalog;
+import com.marketplace.order.application.command.port.OrderRepository;
 import com.marketplace.order.domain.OrderId;
 import java.time.Clock;
 import java.util.UUID;

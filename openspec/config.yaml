@@ -5,6 +5,7 @@ context: |
   Clean Architecture: domain -> application -> adapters (in/web, out/persistence).
   domain and application must not depend on Spring, JPA or adapters (enforced by ArchUnit).
   Domain objects are immutable records where possible; JPA entities live only in adapters.
+  Commands (code that changes orders) use the domain and Hibernate; queries (code that only reads) use SQL through JdbcClient and their own read models, with no exceptions. From the domain, queries use only OrderId, BuyerId and CountryCode (ADR 0009).
   Test-first: every requirement scenario maps to at least one test.
   Integration tests use Testcontainers, never H2 or mocks of the database.
   Use cases return sealed result types for business outcomes, never exceptions; exceptions only for technical failures (ADR 0002).

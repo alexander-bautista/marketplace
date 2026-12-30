@@ -22,7 +22,9 @@ class LayerRulesTest {
         JavaClasses classes = importFrom(base);
 
         List.of(rules.domainIndependentOfFrameworks(), rules.applicationIndependentOfFrameworks(),
-                        rules.domainDependsOnNothingOutward(), rules.applicationDoesNotDependOnAdapters())
+                        rules.domainDependsOnNothingOutward(), rules.applicationDoesNotDependOnAdapters(),
+                        rules.queriesDoNotDependOnCommands(), rules.commandsDoNotDependOnQueries(),
+                        rules.queriesUseOnlyIdentifiersFromDomain())
                 .forEach(rule -> assertThatCode(() -> rule.check(classes))
                         .as(rule.getDescription())
                         .doesNotThrowAnyException());
@@ -56,6 +58,29 @@ class LayerRulesTest {
     void applicationDependingOnAdaptersFails() {
         assertViolation("applicationtoadapter", LayerRules::applicationDoesNotDependOnAdapters,
                 ".application.AdapterCoupledPlaceOrder", ".adapters.OrderJpaRepository");
+    }
+
+    @Test
+    void queryDependingOnCommandFails() {
+        assertViolation("querytocommand", LayerRules::queriesDoNotDependOnCommands,
+                ".application.query.CommandCoupledFindOrder", ".application.command.PlaceOrder",
+                ".adapters.out.persistence.query.EntityCoupledOrderQueries",
+                ".adapters.out.persistence.command.OrderEntity");
+    }
+
+    @Test
+    void commandDependingOnQueryFails() {
+        assertViolation("commandtoquery", LayerRules::commandsDoNotDependOnQueries,
+                ".application.command.QueryCoupledPlaceOrder", ".application.query.FindOrder",
+                ".adapters.out.persistence.command.QueryCoupledOrderRepository",
+                ".adapters.out.persistence.query.SqlOrderQueries");
+    }
+
+    @Test
+    void queryDependingOnAggregateFails() {
+        assertViolation("querytodomainmodel", LayerRules::queriesUseOnlyIdentifiersFromDomain,
+                ".application.query.AggregateLoadingFindOrder",
+                ".adapters.out.persistence.query.AggregateLoadingOrderQueries", ".domain.Order");
     }
 
     @Test

@@ -1,6 +1,6 @@
 package com.marketplace.order.architecture.fixture.valid.adapters;
 
-import com.marketplace.order.architecture.fixture.valid.application.PlaceOrder;
+import com.marketplace.order.architecture.fixture.valid.application.command.PlaceOrder;
 import com.marketplace.order.architecture.fixture.valid.domain.Order;
 import org.springframework.util.Assert;
 
