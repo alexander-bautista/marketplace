@@ -46,7 +46,6 @@ curl -i -X POST localhost:8080/orders \
 | Task | Where |
 |---|---|
 | Run the tests | [order-service guide](order-service/README.md#tests) |
-| Create sample orders | [order-service guide](order-service/README.md#sample-orders) |
 | Call the API in production | [Service](infra/README.md#service) |
 | Query the production database | [Query it](infra/README.md#query-it) |
 | Find out why a delivery failed | [When a delivery fails](docs/delivery.md#when-a-delivery-fails) |

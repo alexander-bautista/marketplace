@@ -63,18 +63,6 @@ docker compose exec postgres psql -U order_migrator -d orders   # psql inside th
 
 A client from your machine connects to `localhost:5432`, database `orders`, with either user and its password from `.env`. If port 5432 is taken, for example by a second checkout, set another one for every command: `ORDER_DB_PORT=5433 ./mvnw spring-boot:run`.
 
-### Sample orders
-
-[create-orders.sh](scripts/create-orders.sh) creates 500 orders through the API, for three buyers and three markets. `sample-buyer-1` has 300 of them. Running it again does not repeat them.
-
-```bash
-scripts/create-orders.sh http://localhost:8080        # local, with the service running
-scripts/create-orders.sh http://localhost:8080 1000   # up to 1000 orders
-scripts/create-orders.sh http://localhost:8081        # production, through the proxy
-```
-
-For production, start [the proxy](../infra/README.md#service) first. The API cannot delete orders, so there they stay. They all get the current date.
-
 ### Tests
 
 ```bash

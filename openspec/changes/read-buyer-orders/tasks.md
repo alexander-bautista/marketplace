@@ -8,7 +8,7 @@ Changed lines of code and tests, without documents. Based on the classes of `cre
 
 | PR | Code | Tests | Total |
 |---|---|---|---|
-| 1. Separate the commands, and the script for sample orders | 160 | 185 | 345 |
+| 1. Separate the commands | 90 | 185 | 275 |
 | 2. Read one order | 325 | 400 | 725 |
 | 3. List the orders | 280 | 430 | 710 |
 | 4. Pages, and lines on demand | 215 | 375 | 590 |
@@ -21,7 +21,6 @@ If a PR goes over 800 while it is written, stop and split it before continuing.
 - [x] 1.2 Move the classes of `application` to `application/command` (ports to `application/command/port`) and those of `adapters/out/persistence` to `adapters/out/persistence/command`, with their tests. Verify: `./mvnw clean verify` passes, and the diff of the moved tests has only `package` and `import` lines
 - [x] 1.3 Write `docs/adr/0009-commands-with-hibernate-queries-with-sql.md` from D1, and add its rule to the `context` of `openspec/config.yaml`. Verify: `openspec instructions proposal --change read-buyer-orders --json` shows it
 - [x] 1.4 Update `order-service/docs/architecture.md` with the new packages, and add CQRS to `docs/glossary.md`. Verify: the diagrams render and the internal links work
-- [x] 1.5 `scripts/create-orders.sh`: at least 500 orders created through the API, never with SQL, to try the queries by hand. Document it. Verify: run twice against the local service, the second run creates none; then run it in production
 
 ## 2. PR 2: Read one order
 
