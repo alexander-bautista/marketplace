@@ -26,6 +26,18 @@ Keep them current in the same PR as the code change:
 - Draw diagrams from the code in the branch, not from PR descriptions or specs.
 - One service owns its tables (database per service). Cross-service views, such as a context map, go in the root `docs/` once there is more than one service.
 
-## Pull requests
+## Way of working
 
-Agents always open pull requests as drafts (`gh pr create --draft`) and never merge them. Alexander reviews and merges.
+One feature is one branch. Alexander approves each stage before the next one starts, and until stage 5 everything stays local:
+
+1. **Branch**: a new one from `main`.
+2. **Proposal**: `proposal.md` and the specs. Stop for review.
+3. **Plan**: `design.md` and `tasks.md`, with an estimate of the lines of each PR. Stop for review.
+4. **Code**, with its tests and documentation. Stop for review.
+5. **PR**, when Alexander asks for it. It carries the proposal, the plan and the code together: there is no separate PR for documents.
+6. **Archive** the change as the last commit of the PR, once the code is approved.
+7. **Merge**, by Alexander.
+
+A PR has at most 800 changed lines of code and tests, with 400 as the target. Documents do not count. When the estimate is larger, the feature ships in several PRs and stages 4, 5 and 7 repeat: the proposal and the plan go in the first PR, and the archive in the last one.
+
+Agents open pull requests as drafts (`gh pr create --draft`) and never merge them.

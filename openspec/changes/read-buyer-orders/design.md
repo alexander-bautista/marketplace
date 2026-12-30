@@ -166,4 +166,4 @@ The migration only adds an index, so the previous version of the service works w
 
 ## Migration Plan
 
-Three implementation PRs, each delivered on its own: the move to `command`, the detail, and the list with `V2`. To undo one, return to the previous revision; the index can stay.
+Four PRs, each delivered on its own: the move to `command`, the detail, the list with `V2`, and its pages. Between the last two, the list answers only the first page, with no sign that there are more orders; only the developer can call the API, so nobody depends on it yet. To undo one, return to the previous revision; the index can stay.
