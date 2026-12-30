@@ -10,11 +10,12 @@ A buyer can create an order but cannot see it again: `order-service` has only `P
 - New `GET /orders`: the orders of the buyer, newest first.
   - By period, with `from` and `to`. Without them, the last three months.
   - Optional `market` filter. Without it, the orders of every market, each with its own currency.
+  - Each order shows its status, market, seller, date, total and number of lines. With `?include=lines`, it also shows each line with its title, quantity and prices.
   - In pages: 20 orders by default, 100 at most, and a link to the next page.
 - **A buyer never sees an order of another buyer.** Asking for one answers the same `404` as an order that does not exist.
-- `POST /orders` answers `201` with a `Location` header: the address where the new order can be read. The design of `create-order` left it for when this endpoint existed.
+- `POST /orders` answers `201` with the HTTP header `Location: /orders/{id}`: the URL that returns the new order. It has nothing to do with the country or the market. `create-order` did not include it because `GET /orders/{id}` did not exist yet.
 - Commands and queries are separated in the code. Commands keep using the domain and Hibernate. Queries read with SQL and their own read models, without loading the `Order` aggregate. ADR 0009 records this decision in the first implementation PR (pull request).
-- One new index on `orders`, for the list.
+- One new database index on the `orders` table, by buyer and creation date. PostgreSQL uses it to go directly to the orders of one buyer, already sorted by date, instead of reading those of every buyer. It changes no data.
 
 ## Capabilities
 
@@ -22,7 +23,7 @@ A buyer can create an order but cannot see it again: `order-service` has only `P
 - `order-queries`: what a buyer can read about their own orders: the detail of one, and the list by period and market, in pages.
 
 ### Modified Capabilities
-- `order-creation`: a created order comes with the address where it can be read.
+- `order-creation`: the response that creates an order includes the URL to read it, in the `Location` header.
 - `architecture-conformance`: the build also checks that commands and queries stay separate.
 
 ## Impact

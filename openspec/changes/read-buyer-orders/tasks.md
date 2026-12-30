@@ -10,8 +10,8 @@ Changed lines of code and tests, without documents. Based on the classes of `cre
 |---|---|---|---|
 | 1. Separate the commands | 90 | 185 | 275 |
 | 2. Read one order | 325 | 400 | 725 |
-| 3. List the orders | 285 | 440 | 725 |
-| 4. Pages | 145 | 290 | 435 |
+| 3. List the orders | 280 | 430 | 710 |
+| 4. Pages, and lines on demand | 215 | 375 | 590 |
 
 If a PR goes over 800 while it is written, stop and split it before continuing.
 
@@ -35,17 +35,18 @@ If a PR goes over 800 while it is written, stop and split it before continuing.
 
 - [ ] 3.1 Write the failing end-to-end test: two buyers with orders in two markets, and each one lists only their own, newest first, by period and by market. Verify: it **fails** because the endpoint does not exist
 - [ ] 3.2 `Period`, `ListOrdersUseCase` and `ListOrdersResult`, test first with a fixed clock: default period, only `from`, only `to`, invalid period. Verify: the application tests pass
-- [ ] 3.3 `V2__add_orders_buyer_created_at_index.sql` and `JdbcOrderQueries.findOrders`, test first against PostgreSQL: buyer, both ends of the period, market, limit, order with several lines at the edge of the limit. Verify: its tests pass
+- [ ] 3.3 `V2__add_orders_buyer_created_at_index.sql` and `JdbcOrderQueries.findOrders`, test first against PostgreSQL: buyer, both ends of the period, market, limit, seller, number of lines. Verify: its tests pass
 - [ ] 3.4 `GET /orders` with `from`, `to`, `market` and `limit`, and every `400` case, test first. Verify: the web tests and the test of 3.1 pass
 - [ ] 3.5 Create `order-service/docs/use-cases/list-orders.md`, and update `data-model.md`, `architecture.md` and the root `README.md`. Verify: the diagrams render, the links work and the documented `curl` lists the orders
 
-## 4. PR 4: Pages
+## 4. PR 4: Pages, and lines on demand
 
 - [ ] 4.1 Write the failing end-to-end test: a buyer with 5 orders reads them in pages of 2 by following `next`, with a new order created between two pages, and another buyer who follows the link sees none of them. Verify: it **fails** because there is no `next`
 - [ ] 4.2 `OrderPosition` in the use case and in the SQL, test first: page with and without a next one, orders at the same instant. Verify: the application and persistence tests pass
 - [ ] 4.3 The `next` link and its `cursor`, with the `400` for an altered one, test first. Verify: the web tests and the test of 4.1 pass
-- [ ] 4.4 Measure the list in a throwaway local database with 100,000 orders, 1,000 of them of one buyer. Verify: `EXPLAIN ANALYZE` uses `ix_orders_buyer_created_at` for the first page and for a later one; the plan and the times go in the PR description
-- [ ] 4.5 Update `list-orders.md` with the pages. Verify: the diagram renders and the documented `curl` reads the second page
+- [ ] 4.4 `include=lines` in the use case, the second statement and the web, with the `400` for another value, and kept by `next`, test first. Verify: the application, persistence and web tests pass, and a page of several orders runs only two statements
+- [ ] 4.5 Measure the list in a throwaway local database with 100,000 orders, 1,000 of them of one buyer. Verify: `EXPLAIN ANALYZE` uses `ix_orders_buyer_created_at` for the first page and for a later one; the plan and the times go in the PR description
+- [ ] 4.6 Update `list-orders.md` with the pages and `include=lines`. Verify: the diagram renders, and the documented `curl` reads the second page and the lines
 
 ## Workflow follow-up
 

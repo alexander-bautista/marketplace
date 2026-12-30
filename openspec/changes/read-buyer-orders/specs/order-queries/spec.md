@@ -43,9 +43,9 @@ The system MUST NOT return, in any query, an order of a buyer other than the ide
 - **THEN** the list contains only orders of `B-2`
 
 #### Scenario: Next page link used by another buyer
-- **GIVEN** the link to the next page in a list of buyer `B-1`
-- **WHEN** buyer `B-2` follows it
-- **THEN** the response contains no order of `B-1`
+- **GIVEN** buyer `B-1` listed orders and received the link to the next page
+- **WHEN** buyer `B-2` requests that link, identified as `B-2`
+- **THEN** the response contains only orders of `B-2`, or an empty list, and no order of `B-1`
 
 ### Requirement: Queries identify the buyer
 Every query MUST identify the buyer. Until authentication exists, the buyer id SHALL be taken from the `X-Buyer-Id` request header.
@@ -59,18 +59,37 @@ Every query MUST identify the buyer. Until authentication exists, the buyer id S
 - **THEN** the system responds 400 with code `INVALID_REQUEST`
 
 ### Requirement: List the orders of the buyer
-The system SHALL list the orders of the identified buyer, newest first. Each one SHALL show its id, status, market, creation time, buyer total with its currency, and the item id, title and quantity of each line.
+The system SHALL list the orders of the identified buyer, newest first. Each one SHALL show its id, status, market, seller id, creation time, buyer total and number of lines. Every amount SHALL be in the currency of the order's market.
 
 #### Scenario: Several orders
 - **GIVEN** buyer `B-1` created order `O-1` and later order `O-2`
 - **WHEN** buyer `B-1` lists orders
 - **THEN** the system responds 200 with `O-2` first and `O-1` second
-- **AND** each one shows the title and quantity of its lines
+
+#### Scenario: Content of each order
+- **GIVEN** buyer `B-1` bought from seller `S-1`, in market `CO`, 2 x `I-100` at 100000.00 COP and 1 x `I-200` at 50000.00 COP
+- **WHEN** buyer `B-1` lists orders
+- **THEN** the order shows status `CREATED`, market `CO`, seller `S-1`, its creation time, a buyer total of 250000.00 COP and a count of 2 lines
+- **AND** the order does not include the lines themselves
 
 #### Scenario: No orders
 - **GIVEN** buyer `B-3` has no orders
 - **WHEN** buyer `B-3` lists orders
 - **THEN** the system responds 200 with an empty list
+
+### Requirement: Include the lines on demand
+The list SHALL include the lines of each order only when the request has `include=lines`. Each line SHALL show its item id, title, quantity, unit price and total, in the currency of the order's market. Any other value of `include` MUST be rejected.
+
+#### Scenario: List with lines
+- **GIVEN** buyer `B-1` bought in market `CO` 2 x `I-100` at 100000.00 COP and 1 x `I-200` at 50000.00 COP
+- **WHEN** buyer `B-1` lists orders with `include=lines`
+- **THEN** the order shows the same data as without `include`, and its two lines in the order they were requested
+- **AND** the line of `I-100` shows its title, quantity 2, unit price 100000.00 COP and total 200000.00 COP
+- **AND** the line of `I-200` shows its title, quantity 1, unit price 50000.00 COP and total 50000.00 COP
+
+#### Scenario: Unknown value to include
+- **WHEN** buyer `B-1` lists orders with `include=seller`
+- **THEN** the system responds 400 with code `INVALID_REQUEST`, naming `include`
 
 ### Requirement: List by period
 The list SHALL contain the orders created from `from`, included, until `to`, excluded. Without `to`, the period ends now. Without `from`, it starts three months before its end. The response SHALL state the period that was used.
@@ -124,13 +143,18 @@ The list SHALL contain orders of every market, each with its own market and curr
 - **THEN** the system responds 400 with code `INVALID_REQUEST`, naming `market`
 
 ### Requirement: List in pages
-The list SHALL return at most `limit` orders: 20 by default, from 1 to 100. When more orders match, the response SHALL include a link to the next page, which keeps the period, market and limit of the first one. Following the links MUST return each order that matched exactly once, even if new orders are created meanwhile.
+The list SHALL return at most `limit` orders: 20 by default, from 1 to 100. When more orders match, the response SHALL include a link to the next page, which keeps the period, market, limit and `include` of the first one. Following the links MUST return each order that matched exactly once, even if new orders are created meanwhile.
 
 #### Scenario: More orders than the limit
 - **GIVEN** buyer `B-1` has 5 orders in the period
 - **WHEN** buyer `B-1` lists orders with `limit` 2 and follows the link to the next page until there is none
 - **THEN** the pages have 2, 2 and 1 orders, and each order appears once
 - **AND** the last page has no link
+
+#### Scenario: Next page of a list with lines
+- **GIVEN** buyer `B-1` listed orders with `include=lines` and received the link to the next page
+- **WHEN** buyer `B-1` follows it
+- **THEN** the orders of that page also include their lines
 
 #### Scenario: Exactly as many orders as the limit
 - **GIVEN** buyer `B-1` has 2 orders in the period

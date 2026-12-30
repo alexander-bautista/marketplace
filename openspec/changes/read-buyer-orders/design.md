@@ -29,7 +29,7 @@ Commands go through the domain and are stored with Hibernate, as today. Queries 
 Why:
 - **A list only shows data.** Rebuilding `Order` for each row would check today's rules on old orders: one that does not meet a rule added later would break the whole list.
 - **The detail will show more than the aggregate has**, such as photos and delivery. Those fields do not belong in `Order`.
-- **The SQL is visible.** The two tables have 34 columns and the list needs 9. One statement reads the page, with no hidden queries.
+- **The SQL is visible.** The two tables have 34 columns and the list needs 7 and a count, or 12 with the lines. Each statement is written on purpose, with no hidden queries.
 
 Hibernate stays for commands: it stores the order with its lines and manages `version`, which later changes of state will need.
 
@@ -72,7 +72,7 @@ com.marketplace.order
 public interface OrderQueries {
     Optional<OrderDetail> findOrder(OrderId orderId, BuyerId buyerId);
     List<OrderSummary> findOrders(BuyerId buyerId, Period period, Optional<CountryCode> market,
-            Optional<OrderPosition> after, int maxOrders);
+            Optional<OrderPosition> after, int maxOrders, boolean withLines);
 }
 ```
 
@@ -110,47 +110,97 @@ public sealed interface ListOrdersResult {
 Each page starts after the last order of the previous one, given by its creation time and id:
 
 ```sql
-SELECT o.id, o.status, o.market, o.created_at, o.buyer_total_amount, o.buyer_total_currency,
-       l.item_id, l.title, l.quantity
-FROM (
-    SELECT id, status, market, created_at, buyer_total_amount, buyer_total_currency
-    FROM orders
-    WHERE buyer_id = :buyerId AND created_at >= :from AND created_at < :to
-      AND market = :market                             -- only with a market
-      AND (created_at, id) < (:afterCreatedAt, :afterId) -- only after the first page
-    ORDER BY created_at DESC, id DESC
-    LIMIT :maxOrders
-) o
-JOIN order_lines l ON l.order_id = o.id
-ORDER BY o.created_at DESC, o.id DESC, l.line_number
+SELECT o.id, o.status, o.market, o.seller_id, o.created_at, o.buyer_total_amount, o.buyer_total_currency,
+       (SELECT count(*) FROM order_lines l WHERE l.order_id = o.id) AS line_count
+FROM orders o
+WHERE o.buyer_id = :buyerId AND o.created_at >= :from AND o.created_at < :to
+  AND o.market = :market                                 -- only with a market
+  AND (o.created_at, o.id) < (:afterCreatedAt, :afterId) -- only after the first page
+ORDER BY o.created_at DESC, o.id DESC
+LIMIT :maxOrders
 ```
 
-- The inner query limits orders, not lines. It asks for one more than the page: if it arrives, there is a next page.
+- It asks for one order more than the page: if it arrives, there is a next page.
 - The id breaks the tie between orders created at the same instant.
-- The service returns `next` as a relative link, `/orders?from=...&to=...&market=...&limit=...&cursor=...`, or `null`. The client only follows it. The link carries the period already resolved, so a default period does not move between pages.
+- The service returns `next` as a relative link, `/orders?from=...&to=...&market=...&limit=...&include=...&cursor=...`, or `null`. The client only follows it. The link carries the period already resolved, so a default period does not move between pages.
 - `cursor` is the position as opaque text. It is not a secret and gives no access: the buyer still comes from the request.
 
 *Rejected:* page numbers (`OFFSET`). A new order moves the rest, so one is repeated, and the database reads and discards every earlier row.
 
-### D7. Index
+### D7. Lines on demand
+
+The list answers without lines, and `include=lines` adds them. A second statement, which runs only then, reads the lines of the whole page at once:
+
+```sql
+SELECT l.order_id, l.item_id, l.title, l.quantity, l.local_unit_amount, l.local_currency
+FROM order_lines l
+JOIN orders o ON o.id = l.order_id
+WHERE o.buyer_id = :buyerId AND l.order_id IN (:orderIds)
+ORDER BY l.order_id, l.line_number
+```
+
+- It is one statement per page, not one per order. It repeats the buyer, so D3 has no exception.
+- Lines never change after the order is created, so the two statements cannot disagree.
+- `include` accepts only `lines`. Another value is a `400`, so a typing mistake is not mistaken for an order without lines.
+- The detail always has its lines.
+
+*Rejected:* always sending the lines. A page of 100 orders would carry every line for clients that show only the summary.
+
+### D8. Index
 
 `V2` creates `ix_orders_buyer_created_at` on `orders (buyer_id, created_at, id)`. PostgreSQL reads it backwards for "newest first". `market` stays out: it only filters among the orders of one buyer, which are few.
 
 The migration only adds an index, so the previous version of the service works with it, and returning to it needs no change in the database. Creating it blocks writes to `orders` while it runs, which is an instant with the few orders there are today. With a large table it would need `CREATE INDEX CONCURRENTLY`.
 
-### D8. Web
+### D9. Web
 
 - `GET /orders/{id}` answers the same shape as `POST /orders`.
-- `GET /orders` answers `{ orders: [...], period: { from, to }, next }`.
+- `GET /orders` answers `{ orders: [...], period: { from, to }, next }`. Each order is:
+
+  ```json
+  {
+    "orderId": "7f3a...",
+    "status": "CREATED",
+    "market": "CO",
+    "sellerId": "S-1",
+    "createdAt": "2026-12-29T15:00:00Z",
+    "buyerTotal": { "amount": "250000.00", "currency": "COP" },
+    "lineCount": 2
+  }
+  ```
+
+  With `include=lines`, each order also has `lines`. Without it, the field is absent:
+
+  ```json
+  "lines": [
+    {
+      "itemId": "I-100",
+      "title": "T-shirt",
+      "quantity": 2,
+      "buyerUnitPrice": { "amount": "100000.00", "currency": "COP" },
+      "buyerTotal": { "amount": "200000.00", "currency": "COP" }
+    },
+    {
+      "itemId": "I-200",
+      "title": "Cap",
+      "quantity": 1,
+      "buyerUnitPrice": { "amount": "50000.00", "currency": "COP" },
+      "buyerTotal": { "amount": "50000.00", "currency": "COP" }
+    }
+  ]
+  ```
+
+  - `lineCount` counts lines, not units. It and the total of each line are computed when reading, not stored.
+  - The price is not called `unitPrice` because in the detail that name holds the local price, the reference price and the exchange rate. Those, and the warranty, are only in the detail.
 - `Location` is relative (`/orders/{id}`), so it does not depend on the proxy in front of the service. It goes only with `201`: a retry that answers `200` creates nothing.
 - `OrderErrorHandler` also covers the new controller, and maps parameters of the wrong type to `INVALID_REQUEST`.
 
-### D9. Tests
+### D10. Tests
 
 | Level | Covers |
 |---|---|
 | Application, with a fake `OrderQueries` and a fixed clock | default and partial periods, invalid period, when there is a next page |
-| Persistence, with PostgreSQL in Testcontainers | the SQL: buyer, limits of the period, market, ties, lines without warranty or rate |
+| Persistence, with PostgreSQL in Testcontainers | the SQL: buyer, limits of the period, market, ties, lines on demand, lines without warranty or rate |
 | Web, with a stub use case | every `400`, `404`, the `next` link, an altered cursor |
 | End to end | the scenarios of the specs, and that the detail equals the response that created the order |
 | Architecture, with fixtures | the separation of commands and queries |
@@ -166,4 +216,4 @@ The migration only adds an index, so the previous version of the service works w
 
 ## Migration Plan
 
-Four PRs, each delivered on its own: the move to `command`, the detail, the list with `V2`, and its pages. Between the last two, the list answers only the first page, with no sign that there are more orders; only the developer can call the API, so nobody depends on it yet. To undo one, return to the previous revision; the index can stay.
+Four PRs, each delivered on its own: the move to `command`, the detail, the list with `V2`, and its pages with the lines on demand. Between the last two, the list answers only the first page, with no sign that there are more orders, and ignores `include`; only the developer can call the API, so nobody depends on it yet. To undo one, return to the previous revision; the index can stay.
