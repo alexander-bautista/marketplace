@@ -5,8 +5,13 @@ import com.marketplace.order.application.command.CreateOrderUseCase;
 import com.marketplace.order.application.command.port.ItemCatalog;
 import com.marketplace.order.application.command.port.MarketCatalog;
 import com.marketplace.order.application.command.port.OrderRepository;
+import com.marketplace.order.application.query.GetOrderService;
+import com.marketplace.order.application.query.GetOrderUseCase;
+import com.marketplace.order.application.query.port.OrderQueries;
 import com.marketplace.order.domain.OrderId;
 import java.time.Clock;
+import java.time.Duration;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -15,14 +20,20 @@ import org.springframework.context.annotation.Configuration;
 @Configuration(proxyBeanMethods = false)
 class OrderServiceConfiguration {
 
+    /** In microseconds, as PostgreSQL stores them, so a new order and the same one read later show the same time. */
     @Bean
     Clock clock() {
-        return Clock.systemUTC();
+        return Clock.tick(Clock.systemUTC(), Duration.of(1, ChronoUnit.MICROS));
     }
 
     @Bean
     CreateOrderUseCase createOrderUseCase(ItemCatalog itemCatalog, MarketCatalog marketCatalog,
             OrderRepository orderRepository, Clock clock) {
         return new CreateOrderService(itemCatalog, marketCatalog, orderRepository, clock, () -> new OrderId(UUID.randomUUID()));
+    }
+
+    @Bean
+    GetOrderUseCase getOrderUseCase(OrderQueries orderQueries) {
+        return new GetOrderService(orderQueries);
     }
 }

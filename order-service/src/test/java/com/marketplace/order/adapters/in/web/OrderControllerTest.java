@@ -3,6 +3,7 @@ package com.marketplace.order.adapters.in.web;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -203,6 +204,7 @@ class OrderControllerTest {
     void createdOrderIsReturnedWith201() throws Exception {
         postOrder("B-1", VALID_BODY)
                 .andExpect(status().isCreated())
+                .andExpect(header().string("Location", "/orders/" + ORDER_ID))
                 .andExpect(jsonPath("$.orderId").value(ORDER_ID.toString()))
                 .andExpect(jsonPath("$.status").value("CREATED"))
                 .andExpect(jsonPath("$.market").value("CO"))
@@ -227,7 +229,9 @@ class OrderControllerTest {
     void alreadyCreatedOrderIsReturnedWith200() throws Exception {
         useCase.answer.set(new CreateOrderResult.AlreadyCreated(order()));
 
-        postOrder("B-1", VALID_BODY).andExpect(status().isOk()).andExpect(jsonPath("$.orderId").value(ORDER_ID.toString()));
+        postOrder("B-1", VALID_BODY).andExpect(status().isOk())
+                .andExpect(header().doesNotExist("Location"))
+                .andExpect(jsonPath("$.orderId").value(ORDER_ID.toString()));
     }
 
     @Test

@@ -11,12 +11,13 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 /**
  * Turns malformed order requests into 400 problem details with the {@code INVALID_REQUEST} code
  * (ADR 0003). Validation errors also name the offending fields.
  */
-@RestControllerAdvice(assignableTypes = OrderController.class)
+@RestControllerAdvice(assignableTypes = {OrderController.class, OrderQueryController.class})
 @Order(Ordered.HIGHEST_PRECEDENCE)
 class OrderErrorHandler {
 
@@ -40,6 +41,12 @@ class OrderErrorHandler {
     @ExceptionHandler(MissingRequestHeaderException.class)
     ProblemDetail missingHeader(MissingRequestHeaderException e) {
         return malformed("Required header " + e.getHeaderName() + " is missing");
+    }
+
+    /** A value of the URL with the wrong type, such as an id that is not a UUID. */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    ProblemDetail wrongType(MethodArgumentTypeMismatchException e) {
+        return malformed("Invalid value for " + e.getName());
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

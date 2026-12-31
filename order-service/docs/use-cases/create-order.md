@@ -50,7 +50,7 @@ sequenceDiagram
     S->>R: insert(order, fingerprint)
     alt inserted
         S-->>C: Created(order)
-        C-->>Buyer: 201 Created
+        C-->>Buyer: 201 Created, Location: /orders/{id}
     else unique key violation (concurrent request with same key)
         S->>R: findByIdempotencyKey(buyer, key)
         S-->>C: AlreadyCreated or IdempotencyKeyReused
@@ -64,7 +64,7 @@ Every business outcome is a case of the sealed `CreateOrderResult` ([ADR](../../
 
 | Outcome | HTTP | `code` |
 |---|---|---|
-| `Created` | 201 Created | |
+| `Created` | 201 Created, with the header `Location: /orders/{id}` to [read it](get-order.md) | |
 | `AlreadyCreated` (same key, same content) | 200 OK | |
 | `IdempotencyKeyReused` (same key, other content) | 409 Conflict | `IDEMPOTENCY_KEY_REUSED` |
 | `MarketNotSupported` | 422 Unprocessable Content | `MARKET_NOT_SUPPORTED` |

@@ -14,12 +14,12 @@ Who talks to order-service and which other systems it depends on. The item and m
 flowchart LR
     buyer(["Buyer<br/>(client app, X-Buyer-Id header)"])
     subgraph marketplace["Marketplace"]
-        order["order-service<br/>Java 21, Spring Boot 4<br/>Creates and stores orders"]
+        order["order-service<br/>Java 21, Spring Boot 4<br/>Creates, stores and reads orders"]
     end
     items["Item catalog<br/>(future service; in-memory today)"]
     markets["Market catalog<br/>(future service; in-memory today)"]
 
-    buyer -- "POST /orders<br/>JSON over HTTP" --> order
+    buyer -- "POST /orders<br/>GET /orders/{id}<br/>JSON over HTTP" --> order
     order -. "item conditions per market" .-> items
     order -. "market and currency" .-> markets
 ```
@@ -32,13 +32,13 @@ The parts of order-service that run or store data on their own. In [C4](../../do
 flowchart LR
     buyer(["Buyer<br/>(client app)"])
     subgraph system["order-service"]
-        api["API<br/>Java 21, Spring Boot 4<br/>Creates orders"]
+        api["API<br/>Java 21, Spring Boot 4<br/>Creates and reads orders"]
         job["Migration job<br/>same image as the API<br/>Applies the Flyway migrations and exits"]
         db[("Database orders<br/>PostgreSQL 18<br/>orders, order_lines")]
     end
 
-    buyer -- "POST /orders<br/>JSON over HTTP" --> api
-    api -- "reads and writes rows<br/>as order_app, JPA (Java Persistence API)" --> db
+    buyer -- "POST /orders<br/>GET /orders/{id}<br/>JSON over HTTP" --> api
+    api -- "reads and writes rows<br/>as order_app" --> db
     job -- "changes the schema<br/>as order_migrator" --> db
 ```
 
@@ -47,6 +47,8 @@ The job runs before each new version of the API. On a developer's machine there 
 ## Components (C4 level 3)
 
 What is inside the API. The hexagonal layers. Arrows point in the direction of the dependency: adapters depend on the application, the application depends on the domain, and never the other way (enforced by [ArchUnit](../../docs/glossary.md#archunit "A library that tests the architecture, for example that the domain does not use Spring.") in `ArchitectureTest`).
+
+Creating an order, a command:
 
 ```mermaid
 flowchart TB
@@ -89,7 +91,37 @@ flowchart TB
     persistence --> db
 ```
 
-`config/OrderServiceConfiguration` is the only place that builds `CreateOrderService` and hands it its ports, so the application layer never depends on Spring. `OrderErrorHandler`, next to the controller, turns malformed requests into 400 problem details.
+Reading an order, a query:
+
+```mermaid
+flowchart TB
+    client(["HTTP client"])
+
+    subgraph in["adapters/in/web"]
+        controller["OrderQueryController<br/>GET /orders/{id}"]
+    end
+
+    subgraph app["application/query"]
+        service["GetOrderService<br/>implements GetOrderUseCase<br/>returns sealed GetOrderResult"]
+        port["OrderQueries<br/>port out"]
+        model["OrderDetail<br/>read model"]
+    end
+
+    subgraph out["adapters/out/persistence/query"]
+        jdbc["JdbcOrderQueries<br/>SQL with JdbcClient"]
+    end
+
+    db[("PostgreSQL")]
+
+    client --> controller
+    controller -- "GetOrderUseCase" --> service
+    service --> port
+    port -- "returns" --> model
+    jdbc -. implements .-> port
+    jdbc --> db
+```
+
+`config/OrderServiceConfiguration` is the only place that builds the services and hands them their ports, so the application layer never depends on Spring. `OrderErrorHandler`, next to the controllers, turns malformed requests into 400 problem details.
 
 ### Commands and queries
 
@@ -98,11 +130,11 @@ The code that changes orders is separate from the code that only reads them ([CQ
 | | Commands | Queries |
 |---|---|---|
 | Packages | `application/command`, `adapters/out/persistence/command` | `application/query`, `adapters/out/persistence/query` |
-| Go through the domain | Yes | No, only its identifiers |
+| Go through the domain | Yes | No, only its identifiers. Each has its [read model](../../docs/glossary.md#read-model "A class with only the data that one query shows.") |
 | Access to the database | Hibernate | SQL |
-| Today | Create an order | None yet |
+| Today | [Create an order](use-cases/create-order.md) | [Read an order](use-cases/get-order.md) |
 
-`LayerRules` has the ArchUnit rules that keep them apart. `ArchitectureTest` applies them when the first query exists.
+`ArchitectureTest` checks that they stay apart. Every query filters by buyer in its SQL, so an order of another buyer never leaves the database.
 
 ## Domain model
 

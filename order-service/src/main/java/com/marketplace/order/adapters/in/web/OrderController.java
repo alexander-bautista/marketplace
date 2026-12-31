@@ -27,9 +27,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/orders")
 class OrderController {
 
-    /** Temporary buyer identification until authentication exists. */
-    static final String BUYER_HEADER = "X-Buyer-Id";
-
     private final CreateOrderUseCase createOrder;
 
     OrderController(CreateOrderUseCase createOrder) {
@@ -37,12 +34,13 @@ class OrderController {
     }
 
     @PostMapping
-    ResponseEntity<?> create(@RequestHeader(BUYER_HEADER) String buyerId, @Valid @RequestBody CreateOrderRequest request) {
+    ResponseEntity<?> create(@RequestHeader(BuyerHeader.NAME) String buyerId, @Valid @RequestBody CreateOrderRequest request) {
         CreateOrderResult result = createOrder.create(toCommand(buyerId, request));
         // Exhaustive on purpose (ADR 0002): a new outcome does not compile until it is mapped here.
         return switch (result) {
             case CreateOrderResult.Created created ->
-                    ResponseEntity.status(HttpStatus.CREATED).body(OrderResponse.of(created.order()));
+                    ResponseEntity.created(OrderQueryController.addressOf(created.order().id()))
+                            .body(OrderResponse.of(created.order()));
             case CreateOrderResult.AlreadyCreated existing -> ResponseEntity.ok(OrderResponse.of(existing.order()));
             case CreateOrderResult.IdempotencyKeyReused reused -> problem(HttpStatus.CONFLICT,
                     "IDEMPOTENCY_KEY_REUSED", "Idempotency key " + reused.key() + " was already used with other content",
@@ -79,9 +77,7 @@ class OrderController {
     }
 
     private static CreateOrderCommand toCommand(String buyerId, CreateOrderRequest request) {
-        if (buyerId.isBlank()) {
-            throw new BadOrderRequestException(BUYER_HEADER + " must not be blank");
-        }
+        BuyerId buyer = BuyerHeader.parse(buyerId);
         Currency currency;
         try {
             currency = Currency.getInstance(request.currency());
@@ -95,7 +91,7 @@ class OrderController {
             }
             return new CreateOrderCommand.Line(new ItemId(line.itemId()), line.quantity());
         }).toList();
-        return new CreateOrderCommand(new BuyerId(buyerId), new CountryCode(request.market()), currency,
+        return new CreateOrderCommand(buyer, new CountryCode(request.market()), currency,
                 new IdempotencyKey(request.idempotencyKey()), lines);
     }
 }

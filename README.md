@@ -12,7 +12,7 @@ flowchart LR
         run["order-service<br/>Cloud Run, private"] --> db[("PostgreSQL<br/>Cloud SQL")]
     end
     cd --> run
-    caller(["Authorized caller"]) -- "POST /orders" --> run
+    caller(["Authorized caller"]) -- "POST /orders<br/>GET /orders/{id}" --> run
 ```
 
 A merge to `main` is the only step a person does: the rest is automatic. [How delivery works](docs/delivery.md).
@@ -21,7 +21,7 @@ A merge to `main` is the only step a person does: the rest is automatic. [How de
 
 | Service | What it does | Built with | Read |
 |---|---|---|---|
-| `order-service` | Creates and stores orders | Java 21, [Spring Boot](docs/glossary.md#spring-boot "The framework that starts the service and connects its parts.") 4, PostgreSQL 18 | [Guide](order-service/README.md), [architecture](order-service/docs/architecture.md) |
+| `order-service` | Creates, stores and reads orders | Java 21, [Spring Boot](docs/glossary.md#spring-boot "The framework that starts the service and connects its parts.") 4, PostgreSQL 18 | [Guide](order-service/README.md), [architecture](order-service/docs/architecture.md) |
 
 ## Quick start
 
@@ -39,6 +39,12 @@ In another terminal, create an order:
 curl -i -X POST localhost:8080/orders \
   -H "Content-Type: application/json" -H "X-Buyer-Id: buyer-1" \
   -d '{"market":"CO","currency":"COP","idempotencyKey":"my-first-order","lines":[{"itemId":"I-100","quantity":1}]}'
+```
+
+The response has a `Location` header with the address of the order. Read it as the same buyer:
+
+```bash
+curl localhost:8080/orders/<order id> -H "X-Buyer-Id: buyer-1"
 ```
 
 ## I want to...
@@ -63,6 +69,7 @@ Production does not work from 00:00 until about 08:12, Bogotá time: the databas
 | How is it built? | [Architecture](order-service/docs/architecture.md): [C4](docs/glossary.md#c4 "A way to draw architecture in four levels of zoom: context, containers, components and code.") diagrams from the outside to the inside, and where it runs |
 | What is in the database? | [Data model](order-service/docs/data-model.md) |
 | What happens when an order is created? | [Create an order](order-service/docs/use-cases/create-order.md) |
+| What happens when an order is read? | [Read one order](order-service/docs/use-cases/get-order.md) |
 | How does a change reach production? | [Delivery](docs/delivery.md): [CI](docs/glossary.md#ci "Continuous Integration: automatic checks that say whether a change is correct."), deployment and GitHub settings |
 | What does the infrastructure look like? | Diagrams of [everything in Google Cloud](order-service/docs/architecture.md#google-cloud) and of [the network](infra/README.md#network) |
 | What is in Google Cloud? | [Infrastructure](infra/README.md): [Terraform](docs/glossary.md#terraform "The tool that creates the cloud resources from files that describe what must exist."), database, cost and permissions |

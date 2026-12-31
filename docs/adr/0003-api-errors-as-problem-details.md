@@ -19,6 +19,7 @@ The HTTP API returns errors for malformed requests and for business outcomes ([A
    | Kind | Status | Example `code` |
    |---|---|---|
    | Malformed request (shape, format, missing header) | 400 | `INVALID_REQUEST` |
+   | What was asked for does not exist, or the caller may not see it | 404 | `ORDER_NOT_FOUND` |
    | Conflict with an earlier request | 409 | `IDEMPOTENCY_KEY_REUSED` |
    | Business outcome that rejects a well-formed request | 422 | `ITEMS_NOT_AVAILABLE`, `MULTIPLE_SELLERS` |
    | Technical failure | 5xx | none: no internal details are exposed |
