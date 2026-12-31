@@ -33,11 +33,11 @@ If a PR goes over 800 while it is written, stop and split it before continuing.
 
 ## 3. PR 3: List the orders
 
-- [ ] 3.1 Write the failing end-to-end test: two buyers with orders in two markets, and each one lists only their own, newest first, by period and by market. Verify: it **fails** because the endpoint does not exist
-- [ ] 3.2 `Period`, `ListOrdersUseCase` and `ListOrdersResult`, test first with a fixed clock: default period, only `from`, only `to`, invalid period. Verify: the application tests pass
-- [ ] 3.3 `V2__add_orders_buyer_created_at_index.sql` and `JdbcOrderQueries.findOrders`, test first against PostgreSQL: buyer, both ends of the period, market, limit, seller, number of lines. Verify: its tests pass
-- [ ] 3.4 `GET /orders` with `from`, `to`, `market` and `limit`, and every `400` case, test first. Verify: the web tests and the test of 3.1 pass
-- [ ] 3.5 Create `order-service/docs/use-cases/list-orders.md`, and update `data-model.md`, `architecture.md` and the root `README.md`. Verify: the diagrams render, the links work and the documented `curl` lists the orders
+- [x] 3.1 Write the failing end-to-end test: two buyers with orders in two markets, and each one lists only their own, newest first, by period and by market. Verify: it **fails** because the endpoint does not exist
+- [x] 3.2 `Period`, `ListOrdersUseCase` and `ListOrdersResult`, test first with a fixed clock: default period, only `from`, only `to`, invalid period. Verify: the application tests pass
+- [x] 3.3 `V2__add_orders_buyer_created_at_index.sql` and `JdbcOrderQueries.findOrders`, test first against PostgreSQL: buyer, both ends of the period, market, limit, seller, number of lines, and a buyer with SQL inside (SQL injection). Verify: its tests pass, and the one of the injection fails if the buyer is concatenated
+- [x] 3.4 `GET /orders` with `from`, `to`, `market` and `limit`, and every `400` case, test first. Verify: the web tests and the test of 3.1 pass
+- [x] 3.5 Create `order-service/docs/use-cases/list-orders.md`, and update `data-model.md`, `architecture.md` (also what `in`, `out`, port and adapter mean) and the root `README.md`. Verify: the diagrams render, the links work and the documented `curl` lists the orders
 
 ## 4. PR 4: Pages, and lines on demand
 

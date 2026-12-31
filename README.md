@@ -12,7 +12,7 @@ flowchart LR
         run["order-service<br/>Cloud Run, private"] --> db[("PostgreSQL<br/>Cloud SQL")]
     end
     cd --> run
-    caller(["Authorized caller"]) -- "POST /orders<br/>GET /orders/{id}" --> run
+    caller(["Authorized caller"]) -- "POST /orders<br/>GET /orders<br/>GET /orders/{id}" --> run
 ```
 
 A merge to `main` is the only step a person does: the rest is automatic. [How delivery works](docs/delivery.md).
@@ -47,6 +47,12 @@ The response has a `Location` header with the address of the order. Read it as t
 curl localhost:8080/orders/<order id> -H "X-Buyer-Id: buyer-1"
 ```
 
+Or list all the orders of that buyer from the last three months:
+
+```bash
+curl localhost:8080/orders -H "X-Buyer-Id: buyer-1"
+```
+
 ## I want to...
 
 | Task | Where |
@@ -70,6 +76,7 @@ Production does not work from 00:00 until about 08:12, Bogotá time: the databas
 | What is in the database? | [Data model](order-service/docs/data-model.md) |
 | What happens when an order is created? | [Create an order](order-service/docs/use-cases/create-order.md) |
 | What happens when an order is read? | [Read one order](order-service/docs/use-cases/get-order.md) |
+| What happens when a buyer lists their orders? | [List the orders of a buyer](order-service/docs/use-cases/list-orders.md) |
 | How does a change reach production? | [Delivery](docs/delivery.md): [CI](docs/glossary.md#ci "Continuous Integration: automatic checks that say whether a change is correct."), deployment and GitHub settings |
 | What does the infrastructure look like? | Diagrams of [everything in Google Cloud](order-service/docs/architecture.md#google-cloud) and of [the network](infra/README.md#network) |
 | What is in Google Cloud? | [Infrastructure](infra/README.md): [Terraform](docs/glossary.md#terraform "The tool that creates the cloud resources from files that describe what must exist."), database, cost and permissions |

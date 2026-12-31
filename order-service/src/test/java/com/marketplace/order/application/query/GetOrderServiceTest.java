@@ -11,7 +11,6 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Currency;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -24,8 +23,7 @@ class GetOrderServiceTest {
             new CountryCode("CN"), new Amount(BigDecimal.TEN, COP), new Amount(BigDecimal.ONE, COP), List.of(),
             Instant.EPOCH);
 
-    final GetOrderService service = new GetOrderService((orderId, buyerId) ->
-            orderId.equals(ORDER_ID) && buyerId.equals(BUYER) ? Optional.of(ORDER) : Optional.empty());
+    final GetOrderService service = new GetOrderService(new FakeOrderQueries(List.of(ORDER), List.of()));
 
     @Test
     void returnsTheOrderOfTheBuyer() {

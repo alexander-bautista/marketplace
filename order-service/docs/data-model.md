@@ -4,7 +4,7 @@ The tables order-service owns. The source of truth is the [Flyway](../../docs/gl
 
 order-service owns its database (database per service). No other service reads these tables: other services ask through the API (Application Programming Interface) or events. That is why `item_id`, `user_product_id` and `seller_id` are plain values copied at purchase time, not foreign keys to another service.
 
-Built from: `V1__create_orders.sql`.
+Built from: `V1__create_orders.sql`, `V2__add_orders_buyer_created_at_index.sql`.
 
 ## Entity relationship
 
@@ -64,6 +64,14 @@ erDiagram
 | `ck_order_lines_fx_complete` | `order_lines` | The five `fx_*` columns are all null or all set. |
 | `ck_order_lines_warranty_complete` | `order_lines` | The three `warranty_*` columns are all null or all set. |
 | `quantity > 0` | `order_lines` | No empty lines. |
+
+## Indexes
+
+Besides those that PostgreSQL creates for the primary and unique keys:
+
+| Index | Table | Columns | Use |
+|---|---|---|---|
+| `ix_orders_buyer_created_at` | `orders` | `(buyer_id, created_at, id)` | [List the orders of a buyer](use-cases/list-orders.md), newest first. `id` breaks the tie between orders of the same instant. `market` is not in it: it only filters among the orders of one buyer, which are few. |
 
 ## Database users
 

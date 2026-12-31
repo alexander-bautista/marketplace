@@ -1,6 +1,6 @@
 # order-service
 
-Creates marketplace orders (`POST /orders`) and returns them to their buyer (`GET /orders/{id}`). Java 21, [Spring Boot](../docs/glossary.md#spring-boot "The framework that starts the service and connects its parts.") 4, Postgres with [Flyway](../docs/glossary.md#flyway "The tool that applies the migrations in order and remembers which ones were already applied.").
+Creates marketplace orders (`POST /orders`) and returns them to their buyer (`GET /orders` and `GET /orders/{id}`). Java 21, [Spring Boot](../docs/glossary.md#spring-boot "The framework that starts the service and connects its parts.") 4, Postgres with [Flyway](../docs/glossary.md#flyway "The tool that applies the migrations in order and remembers which ones were already applied.").
 Design and diagrams are in [docs/](docs/architecture.md).
 
 ## Local development

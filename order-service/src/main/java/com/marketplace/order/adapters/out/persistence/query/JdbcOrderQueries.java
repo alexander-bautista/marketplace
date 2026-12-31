@@ -2,6 +2,8 @@ package com.marketplace.order.adapters.out.persistence.query;
 
 import com.marketplace.order.application.query.Amount;
 import com.marketplace.order.application.query.OrderDetail;
+import com.marketplace.order.application.query.OrderSummary;
+import com.marketplace.order.application.query.Period;
 import com.marketplace.order.application.query.port.OrderQueries;
 import com.marketplace.order.domain.BuyerId;
 import com.marketplace.order.domain.CountryCode;
@@ -10,6 +12,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Currency;
 import java.util.List;
@@ -37,6 +40,15 @@ class JdbcOrderQueries implements OrderQueries {
             ORDER BY l.line_number
             """;
 
+    private static final String FIND_ORDERS = """
+            SELECT o.id, o.status, o.market, o.seller_id, o.created_at, o.buyer_total_amount, o.buyer_total_currency,
+                   (SELECT count(*) FROM order_lines l WHERE l.order_id = o.id) AS line_count
+            FROM orders o
+            WHERE o.buyer_id = :buyerId AND o.created_at >= :from AND o.created_at < :to
+            """;
+    private static final String OF_MARKET = "  AND o.market = :market\n";
+    private static final String NEWEST_FIRST = "ORDER BY o.created_at DESC, o.id DESC LIMIT :maxOrders";
+
     private final JdbcClient jdbc;
 
     JdbcOrderQueries(JdbcClient jdbc) {
@@ -49,6 +61,25 @@ class JdbcOrderQueries implements OrderQueries {
                 .param("orderId", orderId.value())
                 .param("buyerId", buyerId.value())
                 .query(JdbcOrderQueries::toOrder);
+    }
+
+    /** The filters only add fixed text to the statement. Their values always go as parameters. */
+    @Override
+    public List<OrderSummary> findOrders(BuyerId buyerId, Period period, Optional<CountryCode> market, int maxOrders) {
+        return jdbc.sql(FIND_ORDERS + (market.isPresent() ? OF_MARKET : "") + NEWEST_FIRST)
+                .param("buyerId", buyerId.value())
+                .param("from", period.from().atOffset(ZoneOffset.UTC))
+                .param("to", period.to().atOffset(ZoneOffset.UTC))
+                .param("market", market.map(CountryCode::value).orElse(null)) // ignored without OF_MARKET
+                .param("maxOrders", maxOrders)
+                .query((row, number) -> toSummary(row))
+                .list();
+    }
+
+    private static OrderSummary toSummary(ResultSet row) throws SQLException {
+        return new OrderSummary(new OrderId(row.getObject("id", UUID.class)), row.getString("status"),
+                new CountryCode(row.getString("market")), row.getString("seller_id"), instant(row, "created_at"),
+                amount(row, "buyer_total_amount", "buyer_total_currency"), row.getInt("line_count"));
     }
 
     private static Optional<OrderDetail> toOrder(ResultSet row) throws SQLException {
