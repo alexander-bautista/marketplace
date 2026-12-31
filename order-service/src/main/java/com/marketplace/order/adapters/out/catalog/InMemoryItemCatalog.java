@@ -1,7 +1,7 @@
 package com.marketplace.order.adapters.out.catalog;
 
-import com.marketplace.order.application.port.ItemCatalog;
-import com.marketplace.order.application.port.ItemConditions;
+import com.marketplace.order.application.command.port.ItemCatalog;
+import com.marketplace.order.application.command.port.ItemConditions;
 import com.marketplace.order.domain.CountryCode;
 import com.marketplace.order.domain.DurationUnit;
 import com.marketplace.order.domain.ExchangeRate;

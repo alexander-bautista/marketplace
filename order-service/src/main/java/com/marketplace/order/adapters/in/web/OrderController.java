@@ -1,8 +1,8 @@
 package com.marketplace.order.adapters.in.web;
 
-import com.marketplace.order.application.CreateOrderCommand;
-import com.marketplace.order.application.CreateOrderResult;
-import com.marketplace.order.application.CreateOrderUseCase;
+import com.marketplace.order.application.command.CreateOrderCommand;
+import com.marketplace.order.application.command.CreateOrderResult;
+import com.marketplace.order.application.command.CreateOrderUseCase;
 import com.marketplace.order.domain.BuyerId;
 import com.marketplace.order.domain.CountryCode;
 import com.marketplace.order.domain.IdempotencyKey;

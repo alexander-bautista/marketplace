@@ -1,6 +1,6 @@
 package com.marketplace.order.adapters.out.market;
 
-import com.marketplace.order.application.port.MarketCatalog;
+import com.marketplace.order.application.command.port.MarketCatalog;
 import com.marketplace.order.domain.CountryCode;
 import com.marketplace.order.domain.Market;
 import java.util.Currency;

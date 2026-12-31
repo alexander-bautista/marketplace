@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.DocumentContext;
 import com.jayway.jsonpath.JsonPath;
-import com.marketplace.order.application.port.ItemCatalog;
-import com.marketplace.order.application.port.ItemConditions;
+import com.marketplace.order.application.command.port.ItemCatalog;
+import com.marketplace.order.application.command.port.ItemConditions;
 import com.marketplace.order.domain.CountryCode;
 import com.marketplace.order.domain.ItemId;
 import com.marketplace.order.domain.Money;

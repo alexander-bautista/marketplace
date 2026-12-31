@@ -4,7 +4,7 @@ How order-service is built today. Update this file in the same [PR](../../docs/g
 
 Database tables and their mapping: [data-model.md](data-model.md). Use cases: [use-cases/](use-cases/).
 
-Related decisions: [ADR 0001](../../docs/adr/0001-clean-architecture-layers.md) ([Clean Architecture](../../docs/glossary.md#clean-architecture "Organizing the code so that the business rules do not depend on the web, the database or a framework.") layers), [ADR 0002](../../docs/adr/0002-business-outcomes-as-sealed-results.md) (business outcomes as [sealed results](../../docs/glossary.md#sealed-result "A closed list of possible answers of a use case.")), [ADR 0003](../../docs/adr/0003-api-errors-as-problem-details.md) (API errors as [problem details](../../docs/glossary.md#problem-details "The standard format for errors in an HTTP API, defined in RFC 9457.")), [ADR 0004](../../docs/adr/0004-container-image-with-dockerfile.md) (container [image](../../docs/glossary.md#image "A package with the program and all it needs to run.") with a [Dockerfile](../../docs/glossary.md#dockerfile "The recipe to build an image.")).
+Related decisions: [ADR 0001](../../docs/adr/0001-clean-architecture-layers.md) ([Clean Architecture](../../docs/glossary.md#clean-architecture "Organizing the code so that the business rules do not depend on the web, the database or a framework.") layers), [ADR 0002](../../docs/adr/0002-business-outcomes-as-sealed-results.md) (business outcomes as [sealed results](../../docs/glossary.md#sealed-result "A closed list of possible answers of a use case.")), [ADR 0003](../../docs/adr/0003-api-errors-as-problem-details.md) (API errors as [problem details](../../docs/glossary.md#problem-details "The standard format for errors in an HTTP API, defined in RFC 9457.")), [ADR 0004](../../docs/adr/0004-container-image-with-dockerfile.md) (container [image](../../docs/glossary.md#image "A package with the program and all it needs to run.") with a [Dockerfile](../../docs/glossary.md#dockerfile "The recipe to build an image.")), [ADR 0009](../../docs/adr/0009-commands-with-hibernate-queries-with-sql.md) (commands with Hibernate, queries with SQL).
 
 ## Context (C4 level 1)
 
@@ -56,7 +56,7 @@ flowchart TB
         controller["OrderController<br/>POST /orders"]
     end
 
-    subgraph app["application"]
+    subgraph app["application/command"]
         service["CreateOrderService<br/>implements CreateOrderUseCase<br/>returns sealed CreateOrderResult"]
         subgraph ports["ports out"]
             direction LR
@@ -74,7 +74,7 @@ flowchart TB
         direction LR
         itemAdapter["InMemoryItemCatalog"]
         marketAdapter["InMemoryMarketCatalog"]
-        persistence["OrderPersistenceAdapter<br/>JPA entities + mapper"]
+        persistence["persistence/command<br/>OrderPersistenceAdapter<br/>JPA entities + mapper"]
     end
 
     db[("PostgreSQL")]
@@ -90,6 +90,19 @@ flowchart TB
 ```
 
 `config/OrderServiceConfiguration` is the only place that builds `CreateOrderService` and hands it its ports, so the application layer never depends on Spring. `OrderErrorHandler`, next to the controller, turns malformed requests into 400 problem details.
+
+### Commands and queries
+
+The code that changes orders is separate from the code that only reads them ([CQRS](../../docs/glossary.md#cqrs "Command Query Responsibility Segregation: the code that changes data (commands) is separate from the code that only reads it (queries).")). Both use the same database.
+
+| | Commands | Queries |
+|---|---|---|
+| Packages | `application/command`, `adapters/out/persistence/command` | `application/query`, `adapters/out/persistence/query` |
+| Go through the domain | Yes | No, only its identifiers |
+| Access to the database | Hibernate | SQL |
+| Today | Create an order | None yet |
+
+`LayerRules` has the ArchUnit rules that keep them apart. `ArchitectureTest` applies them when the first query exists.
 
 ## Domain model
 
