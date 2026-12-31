@@ -24,12 +24,12 @@ If a PR goes over 800 while it is written, stop and split it before continuing.
 
 ## 2. PR 2: Read one order
 
-- [ ] 2.1 Write the failing end-to-end test: create an order, follow its `Location` as the same buyer and compare both responses; ask for it as another buyer and get `404`. Verify: it **fails** because the header and the endpoint do not exist
-- [ ] 2.2 `GetOrderUseCase`, `GetOrderResult`, `OrderDetail` and the port `OrderQueries` with `findOrder`, test first. Verify: the application tests pass with a fake port
-- [ ] 2.3 `JdbcOrderQueries.findOrder`, test first against PostgreSQL: lines in order, with and without warranty and exchange rate, order of another buyer, order that does not exist. Verify: its tests pass
-- [ ] 2.4 `OrderQueryController` with `GET /orders/{id}`, the `400` cases and `ORDER_NOT_FOUND`, and `Location` in `POST /orders`, test first. Add the `404` row to ADR 0003. Verify: the web tests and the test of 2.1 pass
-- [ ] 2.5 Apply the rules of 1.1 to the real code. Verify: `ArchitectureTest` passes, and each rule checks at least one class
-- [ ] 2.6 Create `order-service/docs/use-cases/get-order.md`, and update `create-order.md`, `architecture.md` and the root `README.md`. Verify: the diagrams render, the links work and the documented `curl` returns the order
+- [x] 2.1 Write the failing end-to-end test: create an order, follow its `Location` as the same buyer and compare both responses; ask for it as another buyer and get `404`. Verify: it **fails** because the header and the endpoint do not exist
+- [x] 2.2 `GetOrderUseCase`, `GetOrderResult`, `OrderDetail` and the port `OrderQueries` with `findOrder`, test first. Verify: the application tests pass with a fake port
+- [x] 2.3 `JdbcOrderQueries.findOrder`, test first against PostgreSQL: lines in order, with and without warranty and exchange rate, order of another buyer, order that does not exist. Verify: its tests pass
+- [x] 2.4 `OrderQueryController` with `GET /orders/{id}`, the `400` cases and `ORDER_NOT_FOUND`, and `Location` in `POST /orders`, test first. Add the `404` row to ADR 0003. Verify: the web tests and the test of 2.1 pass
+- [x] 2.5 Apply the rules of 1.1 to the real code. Verify: `ArchitectureTest` passes, and each rule checks at least one class
+- [x] 2.6 Create `order-service/docs/use-cases/get-order.md`, and update `create-order.md`, `architecture.md` and the root `README.md`. Verify: the diagrams render, the links work and the documented `curl` returns the order
 
 ## 3. PR 3: List the orders
 

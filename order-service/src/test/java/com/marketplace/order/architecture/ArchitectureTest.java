@@ -32,4 +32,16 @@ class ArchitectureTest {
     @ArchTest
     static final ArchRule applicationDoesNotDependOnAdapters =
             RULES.applicationDoesNotDependOnAdapters();
+
+    @ArchTest
+    static final ArchRule commandsDoNotDependOnQueries =
+            RULES.commandsDoNotDependOnQueries();
+
+    @ArchTest
+    static final ArchRule queriesDoNotDependOnCommands =
+            RULES.queriesDoNotDependOnCommands();
+
+    @ArchTest
+    static final ArchRule queriesUseOnlyIdentifiersFromDomain =
+            RULES.queriesUseOnlyIdentifiersFromDomain();
 }
