@@ -27,8 +27,10 @@ final class FakeOrderQueries implements OrderQueries {
     }
 
     @Override
-    public List<OrderSummary> findOrders(BuyerId buyerId, Period period, Optional<CountryCode> market, int maxOrders) {
-        asked = new ListOrdersQuery(buyerId, Optional.of(period.from()), Optional.of(period.to()), market, maxOrders);
+    public List<OrderSummary> findOrders(BuyerId buyerId, Period period, Optional<CountryCode> market,
+            Optional<OrderPosition> after, int maxOrders, boolean withLines) {
+        asked = new ListOrdersQuery(buyerId, Optional.of(period.from()), Optional.of(period.to()), market, after,
+                maxOrders, withLines);
         return summaries;
     }
 }

@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.jayway.jsonpath.JsonPath;
 import com.marketplace.order.application.query.Amount;
 import com.marketplace.order.application.query.GetOrderResult;
 import com.marketplace.order.application.query.GetOrderUseCase;
@@ -14,6 +15,7 @@ import com.marketplace.order.application.query.ListOrdersQuery;
 import com.marketplace.order.application.query.ListOrdersResult;
 import com.marketplace.order.application.query.ListOrdersUseCase;
 import com.marketplace.order.application.query.OrderDetail;
+import com.marketplace.order.application.query.OrderPosition;
 import com.marketplace.order.application.query.OrderSummary;
 import com.marketplace.order.application.query.Period;
 import com.marketplace.order.domain.BuyerId;
@@ -44,6 +46,7 @@ class OrderQueryControllerTest {
     static final Currency USD = Currency.getInstance("USD");
     static final OrderId ORDER_ID = OrderId.of("6f1c2a54-7f0e-4a7b-9a51-1a2b3c4d5e6f");
     static final BuyerId BUYER = new BuyerId("B-1");
+    static final OrderPosition POSITION = new OrderPosition(Instant.parse("2025-06-01T15:00:00.123456Z"), ORDER_ID);
     static final Instant FROM = Instant.parse("2025-01-01T05:00:00Z");
     static final Instant TO = Instant.parse("2026-01-01T05:00:00Z");
 
@@ -104,8 +107,8 @@ class OrderQueryControllerTest {
         useCase.answer = new GetOrderResult.Found(order());
         listUseCase.query = null;
         listUseCase.answer = new ListOrdersResult.Listed(List.of(new OrderSummary(ORDER_ID, "CREATED",
-                new CountryCode("CO"), "S-1", Instant.parse("2025-06-01T15:00:00Z"), amount("250000", COP), 2)),
-                new Period(FROM, TO));
+                new CountryCode("CO"), "S-1", Instant.parse("2025-06-01T15:00:00Z"), amount("250000", COP), 2,
+                Optional.empty())), new Period(FROM, TO), Optional.empty());
     }
 
     static Amount amount(String value, Currency currency) {
@@ -192,11 +195,11 @@ class OrderQueryControllerTest {
                    {"orderId": "6f1c2a54-7f0e-4a7b-9a51-1a2b3c4d5e6f", "status": "CREATED", "market": "CO",
                     "sellerId": "S-1", "createdAt": "2025-06-01T15:00:00Z",
                     "buyerTotal": {"amount": "250000.00", "currency": "COP"}, "lineCount": 2}],
-                 "period": {"from": "2025-01-01T05:00:00Z", "to": "2026-01-01T05:00:00Z"}}
+                 "period": {"from": "2025-01-01T05:00:00Z", "to": "2026-01-01T05:00:00Z"}, "next": null}
                 """, JsonCompareMode.STRICT));
 
         assertThat(listUseCase.query).isEqualTo(new ListOrdersQuery(BUYER, Optional.of(FROM), Optional.of(TO),
-                Optional.of(new CountryCode("CO")), 100));
+                Optional.of(new CountryCode("CO")), Optional.empty(), 100, false));
     }
 
     @Test
@@ -204,7 +207,8 @@ class OrderQueryControllerTest {
         mvc.perform(get("/orders").header("X-Buyer-Id", "B-1")).andExpect(status().isOk());
 
         assertThat(listUseCase.query)
-                .isEqualTo(new ListOrdersQuery(BUYER, Optional.empty(), Optional.empty(), Optional.empty(), 20));
+                .isEqualTo(new ListOrdersQuery(BUYER, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
+                        20, false));
     }
 
     @ParameterizedTest
@@ -212,7 +216,9 @@ class OrderQueryControllerTest {
             "from, 2025-01-01", "from, 2025-01-01T00:00:00", "from, 2025-01-01T00:00:00 01:00", "from, ''",
             "to, yesterday", "to, +999999999-01-01T00:00:00Z", "to, -0001-01-01T00:00:00Z",
             "market, Colombia", "market, co", "market, ''",
-            "limit, 0", "limit, 101", "limit, many"})
+            "limit, 0", "limit, 101", "limit, many",
+            "include, seller", "include, ''",
+            "cursor, altered", "cursor, ''", "cursor, %", "cursor, MjAyNS0wNi0wMVQxNTowMDowMFpfYWJj"})
     void aMalformedFilterIsABadRequestThatNamesIt(String name, String value) throws Exception {
         isInvalidRequest(listOrders(name, value), name);
         assertThat(listUseCase.query).isNull();
@@ -233,5 +239,29 @@ class OrderQueryControllerTest {
         isInvalidRequest(mvc.perform(get("/orders")), "X-Buyer-Id");
         isInvalidRequest(mvc.perform(get("/orders").header("X-Buyer-Id", " ")), "X-Buyer-Id");
         assertThat(listUseCase.query).isNull();
+    }
+
+    @Test
+    void theLinkToTheNextPageRepeatsTheRequestFromTheLastPosition() throws Exception {
+        var order = new OrderSummary(ORDER_ID, "CREATED", new CountryCode("CO"), "S-1", POSITION.createdAt(),
+                amount("82780", COP), 1,
+                Optional.of(List.of(new OrderSummary.Line("I-100", "Blender", 2, amount("41390", COP)))));
+        listUseCase.answer = new ListOrdersResult.Listed(List.of(order), new Period(FROM, TO), Optional.of(POSITION));
+
+        String body = mvc.perform(get("/orders?market=CO&limit=1&include=lines").header("X-Buyer-Id", "B-1"))
+                .andExpect(jsonPath("$.orders[0].lineCount").value(1))
+                .andExpect(content().json("""
+                        {"orders": [{"lines": [{"itemId": "I-100", "title": "Blender", "quantity": 2,
+                            "buyerUnitPrice": {"amount": "41390.00", "currency": "COP"},
+                            "buyerTotal": {"amount": "82780.00", "currency": "COP"}}]}]}
+                        """))
+                .andReturn().getResponse().getContentAsString();
+        String next = JsonPath.read(body, "$.next");
+
+        assertThat(next).startsWith(
+                "/orders?from=2025-01-01T05:00:00Z&to=2026-01-01T05:00:00Z&market=CO&limit=1&include=lines&cursor=");
+        mvc.perform(get(next).header("X-Buyer-Id", "B-2")).andExpect(status().isOk());
+        assertThat(listUseCase.query).isEqualTo(new ListOrdersQuery(new BuyerId("B-2"), Optional.of(FROM),
+                Optional.of(TO), Optional.of(new CountryCode("CO")), Optional.of(POSITION), 1, true));
     }
 }

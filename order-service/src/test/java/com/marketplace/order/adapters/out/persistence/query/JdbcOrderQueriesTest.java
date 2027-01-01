@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.marketplace.order.TestcontainersConfiguration;
 import com.marketplace.order.application.query.Amount;
 import com.marketplace.order.application.query.OrderDetail;
+import com.marketplace.order.application.query.OrderPosition;
 import com.marketplace.order.application.query.OrderSummary;
 import com.marketplace.order.application.query.Period;
 import com.marketplace.order.domain.BuyerId;
@@ -13,6 +14,7 @@ import com.marketplace.order.domain.OrderId;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.Currency;
 import java.util.List;
 import java.util.Optional;
@@ -34,6 +36,7 @@ class JdbcOrderQueriesTest {
     static final Currency COP = Currency.getInstance("COP");
     static final Currency USD = Currency.getInstance("USD");
     static final BuyerId BUYER = new BuyerId("B-1");
+    static final Period DECEMBER = new Period(Instant.parse("2026-12-01T00:00:00Z"), Instant.parse("2027-01-01T00:00:00Z"));
 
     @Autowired
     JdbcOrderQueries queries;
@@ -77,7 +80,8 @@ class JdbcOrderQueriesTest {
 
     List<OrderId> findIds(String buyer, String from, String to, String market, int maxOrders) {
         var period = new Period(OffsetDateTime.parse(from).toInstant(), OffsetDateTime.parse(to).toInstant());
-        return queries.findOrders(new BuyerId(buyer), period, Optional.ofNullable(market).map(CountryCode::new), maxOrders)
+        return queries.findOrders(new BuyerId(buyer), period, Optional.ofNullable(market).map(CountryCode::new),
+                        Optional.empty(), maxOrders, false)
                 .stream().map(OrderSummary::orderId).toList();
     }
 
@@ -118,11 +122,10 @@ class JdbcOrderQueriesTest {
 
     @Test
     void listsTheDataOfEachOrder() {
-        var period = new Period(Instant.parse("2026-12-01T00:00:00Z"), Instant.parse("2027-01-01T00:00:00Z"));
-
-        assertThat(queries.findOrders(BUYER, period, Optional.empty(), 20)).containsExactly(new OrderSummary(orderId,
+        assertThat(queries.findOrders(BUYER, DECEMBER, Optional.empty(), Optional.empty(), 20, false)).containsExactly(
+                new OrderSummary(orderId,
                 "CREATED", new CountryCode("CO"), "S-1", Instant.parse("2026-12-17T15:00:00.123456Z"),
-                amount("103380.00", COP), 2));
+                amount("103380.00", COP), 2, Optional.empty()));
     }
 
     @Test
@@ -156,5 +159,50 @@ class JdbcOrderQueriesTest {
 
         assertThat(queries.findOrder(orderId, new BuyerId(malicious))).isEmpty();
         assertThat(findIds(malicious, "2020-01-01T00:00:00Z", "2030-01-01T00:00:00Z", null, 20)).isEmpty();
+    }
+
+    @Test
+    void eachPageContinuesAfterTheLastOrderEvenAtTheSameInstant() {
+        var sameInstant = List.of(insertOrder("B-9", "CO", "2026-12-10T00:00:00Z"),
+                insertOrder("B-9", "CO", "2026-12-10T00:00:00Z"), insertOrder("B-9", "CO", "2026-12-10T00:00:00Z"));
+        var older = insertOrder("B-9", "CO", "2026-12-09T00:00:00Z");
+
+        List<OrderId> read = new ArrayList<>();
+        Optional<OrderPosition> after = Optional.empty();
+        for (int page = 0; page < 4; page++) {
+            var order = queries.findOrders(new BuyerId("B-9"), DECEMBER, Optional.of(new CountryCode("CO")), after, 1, false)
+                    .getFirst();
+            read.add(order.orderId());
+            after = Optional.of(new OrderPosition(order.createdAt(), order.orderId()));
+        }
+
+        assertThat(read.subList(0, 3)).containsExactlyInAnyOrderElementsOf(sameInstant);
+        assertThat(read.getLast()).isEqualTo(older);
+        assertThat(queries.findOrders(new BuyerId("B-9"), DECEMBER, Optional.empty(), after, 1, false)).isEmpty();
+    }
+
+    @Test
+    void readsTheLinesOfAWholePageWithOneMoreStatement() {
+        var second = insertOrder("B-1", "CO", "2026-12-18T00:00:00Z");
+        jdbc.sql("""
+                INSERT INTO order_lines (order_id, line_number, item_id, user_product_id, title, quantity,
+                    local_unit_amount, local_currency, reference_unit_amount, reference_currency)
+                VALUES (?, 1, 'I-300', 'UP-3', 'Grinder', 3, 10.5, 'USD', 10.5, 'USD')
+                """).param(second.value()).update();
+        List<String> statements = new ArrayList<>();
+        var counted = new JdbcOrderQueries(sql -> {
+            statements.add(sql);
+            return jdbc.sql(sql);
+        });
+
+        var orders = counted.findOrders(BUYER, DECEMBER, Optional.empty(), Optional.empty(), 20, true);
+
+        assertThat(orders).extracting(order -> order.lines().orElseThrow()).containsExactly(
+                List.of(new OrderSummary.Line("I-300", "Grinder", 3, amount("10.50", USD))),
+                List.of(new OrderSummary.Line("I-100", "Blender", 2, amount("41390.00", COP)),
+                        new OrderSummary.Line("I-200", "Glass jar", 1, amount("20600.00", COP))));
+        assertThat(orders.getFirst().lines().orElseThrow().getFirst().total()).isEqualTo(amount("31.50", USD));
+        assertThat(statements).hasSize(2);
+        assertThat(counted.findOrders(new BuyerId("B-7"), DECEMBER, Optional.empty(), Optional.empty(), 20, true)).isEmpty();
     }
 }

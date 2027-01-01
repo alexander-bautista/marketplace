@@ -6,7 +6,9 @@ import com.marketplace.order.application.query.port.OrderQueries;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 public final class ListOrdersService implements ListOrdersUseCase {
 
@@ -28,6 +30,13 @@ public final class ListOrdersService implements ListOrdersUseCase {
             return new InvalidPeriod(from, to);
         }
         var period = new Period(from, to);
-        return new Listed(orders.findOrders(query.buyerId(), period, query.market(), query.limit()), period);
+        // One more than the page: if it arrives, there is a next page.
+        List<OrderSummary> found = orders.findOrders(query.buyerId(), period, query.market(), query.after(),
+                query.limit() + 1, query.withLines());
+        if (found.size() <= query.limit()) {
+            return new Listed(found, period, Optional.empty());
+        }
+        List<OrderSummary> page = found.subList(0, query.limit());
+        return new Listed(page, period, Optional.of(page.getLast().position()));
     }
 }
