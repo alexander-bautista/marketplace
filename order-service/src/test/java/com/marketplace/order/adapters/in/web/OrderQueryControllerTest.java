@@ -10,7 +10,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.marketplace.order.application.query.Amount;
 import com.marketplace.order.application.query.GetOrderResult;
 import com.marketplace.order.application.query.GetOrderUseCase;
+import com.marketplace.order.application.query.ListOrdersQuery;
+import com.marketplace.order.application.query.ListOrdersResult;
+import com.marketplace.order.application.query.ListOrdersUseCase;
 import com.marketplace.order.application.query.OrderDetail;
+import com.marketplace.order.application.query.OrderSummary;
+import com.marketplace.order.application.query.Period;
 import com.marketplace.order.domain.BuyerId;
 import com.marketplace.order.domain.CountryCode;
 import com.marketplace.order.domain.OrderId;
@@ -21,6 +26,8 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -37,6 +44,8 @@ class OrderQueryControllerTest {
     static final Currency USD = Currency.getInstance("USD");
     static final OrderId ORDER_ID = OrderId.of("6f1c2a54-7f0e-4a7b-9a51-1a2b3c4d5e6f");
     static final BuyerId BUYER = new BuyerId("B-1");
+    static final Instant FROM = Instant.parse("2025-01-01T05:00:00Z");
+    static final Instant TO = Instant.parse("2026-01-01T05:00:00Z");
 
     /** Stub of the use case: records who asked for what, and answers with the configured result. */
     static final class StubUseCase implements GetOrderUseCase {
@@ -53,12 +62,29 @@ class OrderQueryControllerTest {
         }
     }
 
+    static final class StubListUseCase implements ListOrdersUseCase {
+
+        ListOrdersQuery query;
+        ListOrdersResult answer;
+
+        @Override
+        public ListOrdersResult list(ListOrdersQuery query) {
+            this.query = query;
+            return answer;
+        }
+    }
+
     @TestConfiguration
     static class StubConfiguration {
 
         @Bean
         StubUseCase getOrderUseCase() {
             return new StubUseCase();
+        }
+
+        @Bean
+        StubListUseCase listOrdersUseCase() {
+            return new StubListUseCase();
         }
     }
 
@@ -68,11 +94,18 @@ class OrderQueryControllerTest {
     @Autowired
     StubUseCase useCase;
 
+    @Autowired
+    StubListUseCase listUseCase;
+
     @BeforeEach
     void reset() {
         useCase.orderId = null;
         useCase.buyerId = null;
         useCase.answer = new GetOrderResult.Found(order());
+        listUseCase.query = null;
+        listUseCase.answer = new ListOrdersResult.Listed(List.of(new OrderSummary(ORDER_ID, "CREATED",
+                new CountryCode("CO"), "S-1", Instant.parse("2025-06-01T15:00:00Z"), amount("250000", COP), 2)),
+                new Period(FROM, TO));
     }
 
     static Amount amount(String value, Currency currency) {
@@ -144,5 +177,61 @@ class OrderQueryControllerTest {
         isInvalidRequest(getOrder(ORDER_ID.toString(), null), "X-Buyer-Id");
         isInvalidRequest(getOrder(ORDER_ID.toString(), " "), "X-Buyer-Id");
         assertThat(useCase.orderId).isNull();
+    }
+
+    ResultActions listOrders(String name, String value) throws Exception {
+        return mvc.perform(get("/orders").header("X-Buyer-Id", "B-1").param(name, value));
+    }
+
+    @Test
+    void listsTheOrdersWithThePeriodThatWasUsed() throws Exception {
+        mvc.perform(get("/orders").header("X-Buyer-Id", "B-1").param("from", "2025-01-01T00:00:00-05:00")
+                        .param("to", "2026-01-01T05:00:00Z").param("market", "CO").param("limit", "100"))
+                .andExpect(status().isOk()).andExpect(content().json("""
+                {"orders": [
+                   {"orderId": "6f1c2a54-7f0e-4a7b-9a51-1a2b3c4d5e6f", "status": "CREATED", "market": "CO",
+                    "sellerId": "S-1", "createdAt": "2025-06-01T15:00:00Z",
+                    "buyerTotal": {"amount": "250000.00", "currency": "COP"}, "lineCount": 2}],
+                 "period": {"from": "2025-01-01T05:00:00Z", "to": "2026-01-01T05:00:00Z"}}
+                """, JsonCompareMode.STRICT));
+
+        assertThat(listUseCase.query).isEqualTo(new ListOrdersQuery(BUYER, Optional.of(FROM), Optional.of(TO),
+                Optional.of(new CountryCode("CO")), 100));
+    }
+
+    @Test
+    void everyFilterOfTheListIsOptional() throws Exception {
+        mvc.perform(get("/orders").header("X-Buyer-Id", "B-1")).andExpect(status().isOk());
+
+        assertThat(listUseCase.query)
+                .isEqualTo(new ListOrdersQuery(BUYER, Optional.empty(), Optional.empty(), Optional.empty(), 20));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "from, 2025-01-01", "from, 2025-01-01T00:00:00", "from, 2025-01-01T00:00:00 01:00", "from, ''",
+            "to, yesterday", "to, +999999999-01-01T00:00:00Z", "to, -0001-01-01T00:00:00Z",
+            "market, Colombia", "market, co", "market, ''",
+            "limit, 0", "limit, 101", "limit, many"})
+    void aMalformedFilterIsABadRequestThatNamesIt(String name, String value) throws Exception {
+        isInvalidRequest(listOrders(name, value), name);
+        assertThat(listUseCase.query).isNull();
+    }
+
+    @Test
+    void aPeriodThatDoesNotStartBeforeItsEndIsABadRequest() throws Exception {
+        listUseCase.answer = new ListOrdersResult.InvalidPeriod(TO, FROM);
+
+        var response = listOrders("from", TO.toString());
+
+        isInvalidRequest(response, "from (2026-01-01T05:00:00Z)");
+        isInvalidRequest(response, "to (2025-01-01T05:00:00Z)");
+    }
+
+    @Test
+    void theListNeedsABuyer() throws Exception {
+        isInvalidRequest(mvc.perform(get("/orders")), "X-Buyer-Id");
+        isInvalidRequest(mvc.perform(get("/orders").header("X-Buyer-Id", " ")), "X-Buyer-Id");
+        assertThat(listUseCase.query).isNull();
     }
 }

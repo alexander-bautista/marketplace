@@ -19,7 +19,7 @@ flowchart LR
     items["Item catalog<br/>(future service; in-memory today)"]
     markets["Market catalog<br/>(future service; in-memory today)"]
 
-    buyer -- "POST /orders<br/>GET /orders/{id}<br/>JSON over HTTP" --> order
+    buyer -- "POST /orders<br/>GET /orders<br/>GET /orders/{id}<br/>JSON over HTTP" --> order
     order -. "item conditions per market" .-> items
     order -. "market and currency" .-> markets
 ```
@@ -37,7 +37,7 @@ flowchart LR
         db[("Database orders<br/>PostgreSQL 18<br/>orders, order_lines")]
     end
 
-    buyer -- "POST /orders<br/>GET /orders/{id}<br/>JSON over HTTP" --> api
+    buyer -- "POST /orders<br/>GET /orders<br/>GET /orders/{id}<br/>JSON over HTTP" --> api
     api -- "reads and writes rows<br/>as order_app" --> db
     job -- "changes the schema<br/>as order_migrator" --> db
 ```
@@ -47,6 +47,28 @@ The job runs before each new version of the API. On a developer's machine there 
 ## Components (C4 level 3)
 
 What is inside the API. The hexagonal layers. Arrows point in the direction of the dependency: adapters depend on the application, the application depends on the domain, and never the other way (enforced by [ArchUnit](../../docs/glossary.md#archunit "A library that tests the architecture, for example that the domain does not use Spring.") in `ArchitectureTest`).
+
+### In and out
+
+`in` and `out` say **who starts the call**, not whether data is read or written:
+
+| Folder | Who calls whom | Examples |
+|---|---|---|
+| `adapters/in` | The outside calls the application | `OrderController`, `OrderQueryController` |
+| `adapters/out` | The application calls the outside | `OrderPersistenceAdapter`, `JdbcOrderQueries`, `InMemoryItemCatalog` |
+
+So a `GET` enters through `in` and reads the database through `out`, and a `POST` does the same to write.
+
+Between them there are always interfaces, the ports. An adapter is the code on the other side:
+
+| | Port | Adapter |
+|---|---|---|
+| What it is | An interface: what is needed | A class: how it is done |
+| Where | `application` | `adapters` |
+| In | `GetOrderUseCase`, implemented by `GetOrderService` | `OrderQueryController` calls it |
+| Out | `OrderQueries`, called by `GetOrderService` | `JdbcOrderQueries` implements it |
+
+### Diagrams
 
 Creating an order, a command:
 
@@ -91,20 +113,21 @@ flowchart TB
     persistence --> db
 ```
 
-Reading an order, a query:
+Reading orders, the queries:
 
 ```mermaid
 flowchart TB
     client(["HTTP client"])
 
     subgraph in["adapters/in/web"]
-        controller["OrderQueryController<br/>GET /orders/{id}"]
+        controller["OrderQueryController<br/>GET /orders<br/>GET /orders/{id}"]
     end
 
     subgraph app["application/query"]
-        service["GetOrderService<br/>implements GetOrderUseCase<br/>returns sealed GetOrderResult"]
+        get["GetOrderService<br/>implements GetOrderUseCase<br/>returns sealed GetOrderResult"]
+        list["ListOrdersService<br/>implements ListOrdersUseCase<br/>returns sealed ListOrdersResult"]
         port["OrderQueries<br/>port out"]
-        model["OrderDetail<br/>read model"]
+        model["OrderDetail, OrderSummary<br/>read models"]
     end
 
     subgraph out["adapters/out/persistence/query"]
@@ -114,8 +137,10 @@ flowchart TB
     db[("PostgreSQL")]
 
     client --> controller
-    controller -- "GetOrderUseCase" --> service
-    service --> port
+    controller -- "GetOrderUseCase" --> get
+    controller -- "ListOrdersUseCase" --> list
+    get --> port
+    list --> port
     port -- "returns" --> model
     jdbc -. implements .-> port
     jdbc --> db
@@ -132,7 +157,7 @@ The code that changes orders is separate from the code that only reads them ([CQ
 | Packages | `application/command`, `adapters/out/persistence/command` | `application/query`, `adapters/out/persistence/query` |
 | Go through the domain | Yes | No, only its identifiers. Each has its [read model](../../docs/glossary.md#read-model "A class with only the data that one query shows.") |
 | Access to the database | Hibernate | SQL |
-| Today | [Create an order](use-cases/create-order.md) | [Read an order](use-cases/get-order.md) |
+| Today | [Create an order](use-cases/create-order.md) | [Read an order](use-cases/get-order.md), [list the orders of a buyer](use-cases/list-orders.md) |
 
 `ArchitectureTest` checks that they stay apart. Every query filters by buyer in its SQL, so an order of another buyer never leaves the database.
 

@@ -2,6 +2,8 @@ package com.marketplace.order.adapters.in.web;
 
 import com.marketplace.order.application.query.GetOrderResult;
 import com.marketplace.order.application.query.GetOrderUseCase;
+import com.marketplace.order.application.query.ListOrdersResult;
+import com.marketplace.order.application.query.ListOrdersUseCase;
 import com.marketplace.order.domain.OrderId;
 import java.net.URI;
 import java.util.UUID;
@@ -12,6 +14,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** The queries of a buyer about their own orders. */
@@ -20,9 +23,11 @@ import org.springframework.web.bind.annotation.RestController;
 class OrderQueryController {
 
     private final GetOrderUseCase getOrder;
+    private final ListOrdersUseCase listOrders;
 
-    OrderQueryController(GetOrderUseCase getOrder) {
+    OrderQueryController(GetOrderUseCase getOrder, ListOrdersUseCase listOrders) {
         this.getOrder = getOrder;
+        this.listOrders = listOrders;
     }
 
     /** Relative, so it does not depend on the proxy in front of the service. */
@@ -35,6 +40,17 @@ class OrderQueryController {
         return switch (getOrder.get(new OrderId(orderId), BuyerHeader.parse(buyerId))) {
             case GetOrderResult.Found found -> ResponseEntity.ok(OrderResponse.of(found.order()));
             case GetOrderResult.NotFound missing -> notFound(missing.orderId());
+        };
+    }
+
+    @GetMapping
+    OrderListResponse list(@RequestHeader(BuyerHeader.NAME) String buyerId,
+            @RequestParam(required = false) String from, @RequestParam(required = false) String to,
+            @RequestParam(required = false) String market, @RequestParam(defaultValue = "20") int limit) {
+        return switch (listOrders.list(ListOrdersParameters.parse(buyerId, from, to, market, limit))) {
+            case ListOrdersResult.Listed listed -> OrderListResponse.of(listed);
+            case ListOrdersResult.InvalidPeriod invalid -> throw new BadOrderRequestException(
+                    "The period must start before it ends: from (" + invalid.from() + ") to (" + invalid.to() + ")");
         };
     }
 
