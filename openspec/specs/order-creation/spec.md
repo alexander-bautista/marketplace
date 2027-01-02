@@ -139,3 +139,11 @@ A buyer's request with an idempotency key already used by that buyer MUST NOT cr
 - **GIVEN** buyer `B-1` sends the same request with key `K-1` twice at the same time
 - **WHEN** both requests are processed
 - **THEN** exactly one order exists for `B-1` and `K-1`, and both responses refer to it
+
+### Requirement: Address of the created order
+The response to a created order SHALL include the HTTP header `Location` with the URL where its buyer can read it.
+
+#### Scenario: Follow the address
+- **WHEN** buyer `B-1` creates an order and the system responds 201
+- **THEN** the response has a `Location` header with `/orders/` and the id of the order
+- **AND** when buyer `B-1` requests that address, the system responds 200 with the order
