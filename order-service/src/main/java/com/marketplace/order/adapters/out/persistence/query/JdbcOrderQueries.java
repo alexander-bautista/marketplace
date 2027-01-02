@@ -2,6 +2,7 @@ package com.marketplace.order.adapters.out.persistence.query;
 
 import com.marketplace.order.application.query.Amount;
 import com.marketplace.order.application.query.OrderDetail;
+import com.marketplace.order.application.query.OrderPosition;
 import com.marketplace.order.application.query.OrderSummary;
 import com.marketplace.order.application.query.Period;
 import com.marketplace.order.application.query.port.OrderQueries;
@@ -15,7 +16,9 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Currency;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -47,7 +50,17 @@ class JdbcOrderQueries implements OrderQueries {
             WHERE o.buyer_id = :buyerId AND o.created_at >= :from AND o.created_at < :to
             """;
     private static final String OF_MARKET = "  AND o.market = :market\n";
+    private static final String AFTER_POSITION = "  AND (o.created_at, o.id) < (:afterCreatedAt, :afterId)\n";
     private static final String NEWEST_FIRST = "ORDER BY o.created_at DESC, o.id DESC LIMIT :maxOrders";
+
+    /** The lines of a whole page at once. */
+    private static final String FIND_LINES = """
+            SELECT l.order_id, l.item_id, l.title, l.quantity, l.local_unit_amount, l.local_currency
+            FROM order_lines l
+            JOIN orders o ON o.id = l.order_id
+            WHERE o.buyer_id = :buyerId AND l.order_id IN (:orderIds)
+            ORDER BY l.order_id, l.line_number
+            """;
 
     private final JdbcClient jdbc;
 
@@ -65,21 +78,42 @@ class JdbcOrderQueries implements OrderQueries {
 
     /** The filters only add fixed text to the statement. Their values always go as parameters. */
     @Override
-    public List<OrderSummary> findOrders(BuyerId buyerId, Period period, Optional<CountryCode> market, int maxOrders) {
-        return jdbc.sql(FIND_ORDERS + (market.isPresent() ? OF_MARKET : "") + NEWEST_FIRST)
+    public List<OrderSummary> findOrders(BuyerId buyerId, Period period, Optional<CountryCode> market,
+            Optional<OrderPosition> after, int maxOrders, boolean withLines) {
+        String sql = FIND_ORDERS + (market.isPresent() ? OF_MARKET : "") + (after.isPresent() ? AFTER_POSITION : "")
+                + NEWEST_FIRST;
+        List<OrderSummary> orders = jdbc.sql(sql)
                 .param("buyerId", buyerId.value())
                 .param("from", period.from().atOffset(ZoneOffset.UTC))
                 .param("to", period.to().atOffset(ZoneOffset.UTC))
-                .param("market", market.map(CountryCode::value).orElse(null)) // ignored without OF_MARKET
+                .param("market", market.map(CountryCode::value).orElse(null)) // ignored when the filter is not there
+                .param("afterCreatedAt", after.map(last -> last.createdAt().atOffset(ZoneOffset.UTC)).orElse(null))
+                .param("afterId", after.map(last -> last.orderId().value()).orElse(null))
                 .param("maxOrders", maxOrders)
                 .query((row, number) -> toSummary(row))
                 .list();
+        return withLines && !orders.isEmpty() ? addLines(orders, buyerId) : orders;
+    }
+
+    private List<OrderSummary> addLines(List<OrderSummary> orders, BuyerId buyerId) {
+        Map<UUID, List<OrderSummary.Line>> lines = new HashMap<>();
+        jdbc.sql(FIND_LINES)
+                .param("buyerId", buyerId.value())
+                .param("orderIds", orders.stream().map(order -> order.orderId().value()).toList())
+                .query(row -> {
+                    lines.computeIfAbsent(row.getObject("order_id", UUID.class), id -> new ArrayList<>())
+                            .add(new OrderSummary.Line(row.getString("item_id"), row.getString("title"),
+                                    row.getInt("quantity"), amount(row, "local_unit_amount", "local_currency")));
+                });
+        return orders.stream()
+                .map(order -> order.withLines(lines.getOrDefault(order.orderId().value(), List.of())))
+                .toList();
     }
 
     private static OrderSummary toSummary(ResultSet row) throws SQLException {
         return new OrderSummary(new OrderId(row.getObject("id", UUID.class)), row.getString("status"),
                 new CountryCode(row.getString("market")), row.getString("seller_id"), instant(row, "created_at"),
-                amount(row, "buyer_total_amount", "buyer_total_currency"), row.getInt("line_count"));
+                amount(row, "buyer_total_amount", "buyer_total_currency"), row.getInt("line_count"), Optional.empty());
     }
 
     private static Optional<OrderDetail> toOrder(ResultSet row) throws SQLException {

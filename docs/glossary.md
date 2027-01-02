@@ -42,6 +42,9 @@ Command Query Responsibility Segregation: the code that changes data (commands) 
 ### Read model
 A class with only the data that one query shows. It has no business rules.
 
+### Cursor
+The place where the next page of a list starts, as text that the client does not need to understand.
+
 ### Port
 An interface that says what the application needs, such as storing an order, without saying how.
 

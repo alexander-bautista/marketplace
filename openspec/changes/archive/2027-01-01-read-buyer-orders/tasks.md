@@ -41,12 +41,12 @@ If a PR goes over 800 while it is written, stop and split it before continuing.
 
 ## 4. PR 4: Pages, and lines on demand
 
-- [ ] 4.1 Write the failing end-to-end test: a buyer with 5 orders reads them in pages of 2 by following `next`, with a new order created between two pages, and another buyer who follows the link sees none of them. Verify: it **fails** because there is no `next`
-- [ ] 4.2 `OrderPosition` in the use case and in the SQL, test first: page with and without a next one, orders at the same instant. Verify: the application and persistence tests pass
-- [ ] 4.3 The `next` link and its `cursor`, with the `400` for an altered one, test first. Verify: the web tests and the test of 4.1 pass
-- [ ] 4.4 `include=lines` in the use case, the second statement and the web, with the `400` for another value, and kept by `next`, test first. Verify: the application, persistence and web tests pass, and a page of several orders runs only two statements
-- [ ] 4.5 Measure the list in a throwaway local database with 100,000 orders, 1,000 of them of one buyer. Verify: `EXPLAIN ANALYZE` uses `ix_orders_buyer_created_at` for the first page and for a later one; the plan and the times go in the PR description
-- [ ] 4.6 Update `list-orders.md` with the pages and `include=lines`. Verify: the diagram renders, and the documented `curl` reads the second page and the lines
+- [x] 4.1 Write the failing end-to-end test: a buyer with 5 orders reads them in pages of 2 by following `next`, with a new order created between two pages, and another buyer who follows the link sees none of them. Verify: it **fails** because there is no `next`
+- [x] 4.2 `OrderPosition` in the use case and in the SQL, test first: page with and without a next one, orders at the same instant. Verify: the application and persistence tests pass
+- [x] 4.3 The `next` link and its `cursor`, with the `400` for an altered one, test first. Verify: the web tests and the test of 4.1 pass
+- [x] 4.4 `include=lines` in the use case, the second statement and the web, with the `400` for another value, and kept by `next`, test first. Verify: the application, persistence and web tests pass, and a page of several orders runs only two statements
+- [x] 4.5 Measure the list in a throwaway local database with 100,000 orders, 1,000 of them of one buyer. Verify: `EXPLAIN ANALYZE` uses `ix_orders_buyer_created_at` for the first page and for a later one; the plan and the times go in the PR description
+- [x] 4.6 Update `list-orders.md` with the pages and `include=lines`. Verify: the diagram renders, and the documented `curl` reads the second page and the lines
 
 ## Workflow follow-up
 

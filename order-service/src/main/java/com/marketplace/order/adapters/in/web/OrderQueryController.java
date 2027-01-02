@@ -2,6 +2,7 @@ package com.marketplace.order.adapters.in.web;
 
 import com.marketplace.order.application.query.GetOrderResult;
 import com.marketplace.order.application.query.GetOrderUseCase;
+import com.marketplace.order.application.query.ListOrdersQuery;
 import com.marketplace.order.application.query.ListOrdersResult;
 import com.marketplace.order.application.query.ListOrdersUseCase;
 import com.marketplace.order.domain.OrderId;
@@ -46,9 +47,11 @@ class OrderQueryController {
     @GetMapping
     OrderListResponse list(@RequestHeader(BuyerHeader.NAME) String buyerId,
             @RequestParam(required = false) String from, @RequestParam(required = false) String to,
-            @RequestParam(required = false) String market, @RequestParam(defaultValue = "20") int limit) {
-        return switch (listOrders.list(ListOrdersParameters.parse(buyerId, from, to, market, limit))) {
-            case ListOrdersResult.Listed listed -> OrderListResponse.of(listed);
+            @RequestParam(required = false) String market, @RequestParam(defaultValue = "20") int limit,
+            @RequestParam(required = false) String include, @RequestParam(required = false) String cursor) {
+        ListOrdersQuery query = ListOrdersParameters.parse(buyerId, from, to, market, limit, include, cursor);
+        return switch (listOrders.list(query)) {
+            case ListOrdersResult.Listed listed -> OrderListResponse.of(query, listed);
             case ListOrdersResult.InvalidPeriod invalid -> throw new BadOrderRequestException(
                     "The period must start before it ends: from (" + invalid.from() + ") to (" + invalid.to() + ")");
         };
